@@ -1,4 +1,5 @@
 import { TriangleAlert } from "lucide-react";
+import { useEffect } from "react";
 
 import Button from "@/components/common/Button";
 
@@ -15,14 +16,36 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
+  // Esc でキャンセル（Dialog と同じ）
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, onCancel]);
+
   if (!open) {
     return null;
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-in fade-in-0">
+    // 外をクリックしたらキャンセル（Dialog と同じ）
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-in fade-in-0"
+      onMouseDown={onCancel}
+    >
       <div
         role="alertdialog"
+        onMouseDown={(e) => e.stopPropagation()}
         aria-modal="true"
         className="w-full max-w-sm rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xl animate-in zoom-in-95 fade-in-0"
       >
