@@ -18,6 +18,7 @@ import {
   nextNo,
   ordered,
   parseIssues,
+  RESULT_MAX,
 } from "@/pages/tool/issue";
 import LoadFromContent, { type ContentSource, isContentSource } from "@/pages/tool/LoadFromContent";
 import SaveToContent from "@/pages/tool/SaveToContent";
@@ -161,19 +162,17 @@ export default function IssueTool() {
                   />
                 </label>
               </div>
-              <div className="grid grid-cols-[1fr_1fr_2fr] gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <Field label="起票した人" value={issue.raisedBy} onChange={(raisedBy) => change(issue.id, { raisedBy })} />
-                <Field
-                  label="担当（任意）"
-                  value={issue.owner}
-                  onChange={(owner) => change(issue.id, { owner })}
-                />
-                <Field
-                  label="対応・結果"
-                  value={issue.result}
-                  onChange={(result) => change(issue.id, { result })}
-                />
+                <Field label="担当" value={issue.owner} onChange={(owner) => change(issue.id, { owner })} />
               </div>
+              <Field
+                label="対応・結果"
+                value={issue.result}
+                maxLength={RESULT_MAX}
+                multiline
+                onChange={(result) => change(issue.id, { result })}
+              />
             </div>
           );
         })}

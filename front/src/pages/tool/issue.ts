@@ -78,7 +78,10 @@ export function ordered(issues: Issue[]) {
   );
 }
 
-const HEADER = ["No", "課題", "起票日", "起票した人", "担当", "期限", "優先度", "状態", "対応・結果"];
+// 対応・結果は長く・複数行になるので表に入れず、表の下の「## 対応・結果」に課題ごとの見出し（### No 1 課題）で書く
+const HEADER = ["No", "課題", "起票日", "起票した人", "担当", "期限", "優先度", "状態"];
+const RESULTS = "## 対応・結果";
+export const RESULT_MAX = 5000;
 const OVERDUE = "（期限切れ）";
 
 export function issueMarkdown(issues: Issue[], date: string) {
@@ -101,11 +104,56 @@ export function issueMarkdown(issues: Issue[], date: string) {
         isOverdue(issue, date) ? `**${issue.due}${OVERDUE}**` : issue.due,
         priorityLabel(issue.priority),
         statusLabel(issue.status),
-        issue.result,
       ]),
     ),
     "",
+    ...resultSection(list),
   ].join("\n");
+}
+
+function resultSection(list: Issue[]) {
+  const written = list.filter((issue) => issue.result.trim());
+  if (written.length === 0) {
+    return [];
+  }
+  return [
+    RESULTS,
+    "",
+    // 見出しは 1 行なので、課題の改行は空白にする
+    ...written.flatMap((issue) => [`### No ${issue.no} ${issue.content.replace(/\s+/g, " ").trim()}`, "", issue.result.trim(), ""]),
+  ];
+}
+
+// 「## 対応・結果」の下の「### No 1 …」ごとの文（No → 文）
+function readResults(markdown: string) {
+  const results = new Map<number, string>();
+  const lines = markdown.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === RESULTS);
+  if (start === -1) {
+    return results;
+  }
+  let no: number | null = null;
+  let body: string[] = [];
+  const flush = () => {
+    if (no !== null) {
+      results.set(no, body.join("\n").trim());
+    }
+  };
+  for (const line of lines.slice(start + 1)) {
+    if (/^#{1,2}\s/.test(line.trim())) {
+      break;
+    }
+    const heading = /^###\s+No\s*(\d+)/.exec(line.trim());
+    if (heading) {
+      flush();
+      no = Number(heading[1]);
+      body = [];
+    } else if (no !== null) {
+      body.push(line);
+    }
+  }
+  flush();
+  return results;
 }
 
 // 日付の欄を YYYY-MM-DD にする（2026/12/1 なども読む）。空は ""、読めなければ null
@@ -130,6 +178,7 @@ export function parseIssues(markdown: string, newId: () => string): Parsed<Issue
   }
   let skipped = 0;
   const value: Issue[] = [];
+  const results = readResults(markdown);
   for (const row of rows) {
     const { cells } = row;
     if (!cells["課題"]) {
@@ -160,7 +209,8 @@ export function parseIssues(markdown: string, newId: () => string): Parsed<Issue
       due: due ?? "",
       priority: priority ?? "medium",
       status: status ?? "open",
-      result: cells["対応・結果"] ?? "",
+      // 前の形（表の列）でも読む。下の「## 対応・結果」に同じ No があればそちら
+      result: (Number.isInteger(no) && results.get(no)) || cells["対応・結果"] || "",
     });
   }
   // No が無い・重なる行には、続きの番号を振る

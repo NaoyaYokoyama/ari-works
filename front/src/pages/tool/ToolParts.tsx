@@ -47,12 +47,17 @@ export function Field({
   onChange,
   placeholder,
   inputId,
+  maxLength = 500,
+  multiline = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   inputId?: string;
+  // 長く書くもの（複数行）は大きくする
+  maxLength?: number;
+  multiline?: boolean;
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
@@ -60,11 +65,11 @@ export function Field({
       <textarea
         id={inputId}
         value={value}
-        rows={1}
-        maxLength={500}
+        rows={multiline ? 3 : 1}
+        maxLength={maxLength}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className="field-sizing-content min-h-9 resize-none rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30"
+        className={twMerge("field-sizing-content min-h-9 resize-none rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30", multiline && "min-h-20")}
       />
     </label>
   );
