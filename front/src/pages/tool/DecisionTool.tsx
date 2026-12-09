@@ -171,8 +171,16 @@ export default function DecisionTool() {
                         <Trash2 size={13} />
                       </button>
                     </div>
+                    <input
+                      aria-label={`${criterion.name || `評価軸 ${index + 1}`} の測り方`}
+                      value={criterion.note ?? ""}
+                      maxLength={100}
+                      placeholder="測り方（任意。例: 月額の合計）"
+                      onChange={(event) => changeCriterion(criterion.id, { note: event.target.value })}
+                      className={twMerge(INPUT, "mt-1 h-7 text-xs")}
+                    />
                   </td>
-                  <td>
+                  <td className="align-top">
                     <PointSelect
                       label={`${criterion.name || `評価軸 ${index + 1}`} の重み`}
                       value={criterion.weight}
@@ -180,7 +188,7 @@ export default function DecisionTool() {
                     />
                   </td>
                   {decision.options.map((option, column) => (
-                    <td key={option.id}>
+                    <td key={option.id} className="align-top">
                       <PointSelect
                         label={`${option.name || `選択肢 ${column + 1}`} の ${criterion.name || `評価軸 ${index + 1}`} の点`}
                         value={criterion.scores[option.id]}
@@ -225,6 +233,25 @@ export default function DecisionTool() {
         </p>
       </section>
 
+      {namedOptions(decision).length > 0 && (
+        <section aria-label="選択肢のメモ" className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold">選択肢のメモ</h2>
+          {namedOptions(decision).map((option) => (
+            <Field
+              key={option.id}
+              label={option.name}
+              value={option.memo ?? ""}
+              placeholder="良い点・気になる点・選ばなかったときの理由など"
+              maxLength={2000}
+              multiline
+              onChange={(memo) =>
+                update({ options: decision.options.map((item) => (item.id === option.id ? { ...item, memo } : item)) })
+              }
+            />
+          ))}
+        </section>
+      )}
+
       <section aria-label="選んだもの" className="flex flex-col gap-3">
         <label className="flex max-w-xs flex-col gap-1 text-xs text-muted-foreground">
           選んだもの
@@ -244,6 +271,8 @@ export default function DecisionTool() {
         <Field
           label="選んだ理由（合計のほかに考えたこと・あきらめたこと）"
           value={decision.reason}
+          maxLength={2000}
+          multiline
           onChange={(reason) => update({ reason })}
         />
       </section>

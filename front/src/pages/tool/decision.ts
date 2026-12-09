@@ -3,10 +3,13 @@ import { findTable, isBlankRow, type Parsed, table } from "@/pages/tool/markdown
 // 意思決定の表（FN1014）。選択肢（列）と評価軸（行）の表に、軸ごとの重み（1〜5）と点（1〜5）を入れ、
 // 重み × 点の合計で比べる。選んだものと理由を書いて Wiki・Note に残す。DOM に頼らないので node でも試せる
 
-export type DecisionOption = { id: string; name: string };
+// memo: 選択肢ごとのメモ（良い点・気になる点・あきらめたことなど。前の版の下書きには無い）
+export type DecisionOption = { id: string; name: string; memo?: string };
 export type Criterion = {
   id: string;
   name: string;
+  // 測り方（例: 月額の合計で比べる。任意。前の版の下書きには無い）
+  note?: string;
   weight: number;
   // 選択肢の id → 点（1〜5。まだ付けていなければ無い）
   scores: Record<string, number>;
@@ -55,6 +58,8 @@ export const namedCriteria = (decision: Decision) => decision.criteria.filter((c
 
 const QUESTION = "- 決めること: ";
 const TOTAL = "合計";
+const NOTE = "測り方";
+const MEMOS = "選択肢のメモ";
 
 export function decisionMarkdown(decision: Decision, date: string) {
   const options = namedOptions(decision);
@@ -62,6 +67,9 @@ export function decisionMarkdown(decision: Decision, date: string) {
   const best = bestOf({ options, criteria });
   const chosen = options.find((option) => option.id === decision.chosen);
   const mark = (id: string, text: string) => (best.includes(id) ? `**${text}**` : text);
+  // 測り方は書いたときだけ列にする
+  const notes = criteria.some((criterion) => criterion.note?.trim());
+  const memos = options.filter((option) => option.memo?.trim());
   return [
     `- 作った日: ${date}`,
     `${QUESTION}${decision.question.trim()}`,
@@ -70,17 +78,26 @@ export function decisionMarkdown(decision: Decision, date: string) {
     "## 比べる表",
     "",
     table(
-      ["評価軸", "重み", ...options.map((option) => option.name)],
+      ["評価軸", "重み", ...(notes ? [NOTE] : []), ...options.map((option) => option.name)],
       [
         ...criteria.map((criterion) => [
           criterion.name,
           String(criterion.weight),
+          ...(notes ? [criterion.note?.trim() ?? ""] : []),
           ...options.map((option) => String(criterion.scores[option.id] ?? "")),
         ]),
-        [`**${TOTAL}**`, "", ...options.map((option) => mark(option.id, String(totalOf({ criteria }, option.id))))],
+        [
+          `**${TOTAL}**`,
+          "",
+          ...(notes ? [""] : []),
+          ...options.map((option) => mark(option.id, String(totalOf({ criteria }, option.id)))),
+        ],
       ],
     ),
     "",
+    ...(memos.length
+      ? [`## ${MEMOS}`, "", ...memos.flatMap((option) => [`### ${option.name}`, "", option.memo?.trim() ?? "", ""])]
+      : []),
     "## 選んだもの",
     "",
     chosen?.name ?? "",
@@ -92,14 +109,29 @@ export function decisionMarkdown(decision: Decision, date: string) {
   ].join("\n");
 }
 
-// 見出し（## name）の下の文（次の見出しまで）
+// 見出し（## name）の下の文（次の ## 見出しまで）
 function section(markdown: string, name: string) {
   const lines = markdown.split(/\r?\n/);
   const start = lines.findIndex((line) => line.trim() === `## ${name}`);
   if (start === -1) {
     return "";
   }
-  const end = lines.findIndex((line, index) => index > start && /^#{1,6}\s/.test(line.trim()));
+  // 中の ### （選択肢のメモ）は含める
+  const end = lines.findIndex((line, index) => index > start && /^#{1,2}\s/.test(line.trim()));
+  return lines
+    .slice(start + 1, end === -1 ? undefined : end)
+    .join("\n")
+    .trim();
+}
+
+// 「### name」の下の文（次の ### まで）
+function subsection(text: string, name: string) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === `### ${name}`);
+  if (start === -1) {
+    return "";
+  }
+  const end = lines.findIndex((line, index) => index > start && /^###\s/.test(line.trim()));
   return lines
     .slice(start + 1, end === -1 ? undefined : end)
     .join("\n")
@@ -128,9 +160,10 @@ export function parseDecision(markdown: string, newId: () => string): Parsed<Dec
         .split("|")
         .map((text) => text.trim())
         .filter(Boolean);
+  const memoText = section(markdown, MEMOS);
   const options = names
-    .filter((name) => name !== "評価軸" && name !== "重み")
-    .map((name) => ({ id: newId(), name }));
+    .filter((name) => name !== "評価軸" && name !== "重み" && name !== NOTE)
+    .map((name) => ({ id: newId(), name, memo: subsection(memoText, name) }));
   let skipped = 0;
   const criteria: Criterion[] = [];
   for (const row of rows) {
@@ -155,7 +188,7 @@ export function parseDecision(markdown: string, newId: () => string): Parsed<Dec
       }
     }
     skipped += bad ? 1 : 0;
-    criteria.push({ id: newId(), name: cells["評価軸"], weight: weight ?? 3, scores });
+    criteria.push({ id: newId(), name: cells["評価軸"], note: cells[NOTE] ?? "", weight: weight ?? 3, scores });
   }
   const question = markdown
     .split(/\r?\n/)

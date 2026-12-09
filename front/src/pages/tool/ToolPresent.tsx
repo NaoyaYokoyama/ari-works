@@ -194,7 +194,10 @@ function DecisionView() {
         <tbody>
           {criteria.map((criterion) => (
             <tr key={criterion.id} className="border-b border-border">
-              <td className="py-2 pr-4">{criterion.name}</td>
+              <td className="py-2 pr-4">
+                {criterion.name}
+                {criterion.note && <span className="block text-sm text-muted-foreground">{criterion.note}</span>}
+              </td>
               <td className="py-2 pr-4">{criterion.weight}</td>
               {options.map((option) => (
                 <td key={option.id} className="py-2 pr-4 text-center">
@@ -221,6 +224,18 @@ function DecisionView() {
           </tr>
         </tbody>
       </table>
+      {options.some((option) => option.memo?.trim()) && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-4">
+          {options
+            .filter((option) => option.memo?.trim())
+            .map((option) => (
+              <div key={option.id} className="rounded-lg border border-border p-4">
+                <p className="text-lg font-semibold">{option.name}</p>
+                <p className="mt-1 text-base whitespace-pre-wrap text-muted-foreground">{option.memo}</p>
+              </div>
+            ))}
+        </div>
+      )}
       {chosen && (
         <div className="flex flex-col gap-1 text-lg">
           <p>
