@@ -1,4 +1,5 @@
 import { MonitorUp, Settings2 } from "lucide-react";
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useDesktop } from "@/app/DesktopContext";
@@ -21,6 +22,7 @@ import QrTool from "@/pages/tool/QrTool";
 import RiskTool from "@/pages/tool/RiskTool";
 import ScanTool from "@/pages/tool/ScanTool";
 import StakeholderTool from "@/pages/tool/StakeholderTool";
+import { ToolActionsContext } from "@/pages/tool/toolActions";
 import { PRESENTABLE, type ToolId, TOOLS } from "@/pages/tool/toolList";
 
 // Tool（FN1001）。道具の一覧は toolList.ts
@@ -52,6 +54,8 @@ export default function Tool() {
   const tool = TOOLS.find((item) => item.id === current) ?? TOOLS[0];
   usePageTitle(tool.label);
   const View = VIEWS[current];
+  // 道具が見出しの右に置くボタン（初期化）の置き場所
+  const [actions, setActions] = useState<HTMLElement | null>(null);
   const listed = shown.some((item) => item.id === current) ? shown : TOOLS.filter((item) => item.id === current || !hiddenTools.includes(item.id));
 
   return (
@@ -82,11 +86,11 @@ export default function Tool() {
               <tool.icon size={20} className="text-brand" />
               {tool.label}
             </h1>
+            <span ref={setActions} className="ml-auto flex items-center gap-2" />
             {PRESENTABLE.some((item) => item === current) && (
               <Button
                 variant="secondary"
                 size="sm"
-                className="ml-auto"
                 title="入力欄を出さずに図だけを大きく出す窓を開きます。画面共有ではこの窓を映し、ここで書き足すと図もすぐ変わります"
                 onClick={() => void openNewWindow(`/tool/present?tool=${current}`, null, placeId).catch(console.error)}
               >
@@ -97,7 +101,9 @@ export default function Tool() {
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{tool.description}</p>
           <div className="mt-6">
-            <View />
+            <ToolActionsContext.Provider value={actions}>
+              <View />
+            </ToolActionsContext.Provider>
           </div>
         </div>
       </main>

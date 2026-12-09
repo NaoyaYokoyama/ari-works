@@ -1,7 +1,11 @@
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { twMerge } from "tailwind-merge";
 
 import Button from "@/components/common/Button";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { useToolActions } from "@/pages/tool/toolActions";
 
 // ステークホルダー分析・リスク管理表で使う小さな部品
 
@@ -83,28 +87,32 @@ export function Field({
 }
 
 // すべて消す（押し間違えないように 2 回押す）
+// 初期化（書いたものを消してはじめからにする）。見出しの右（図だけを別の窓で開く の横）に置き、押したら確かめる
 export function ClearButton({ onClear, disabled }: { onClear: () => void; disabled: boolean }) {
   const [asking, setAsking] = useState(false);
-  return asking ? (
-    <span className="flex items-center gap-1">
-      <span className="text-xs text-muted-foreground">書いたものを消しますか？</span>
+  const slot = useToolActions();
+  const content = (
+    <>
       <Button
-        variant="danger"
+        variant="secondary"
         size="sm"
-        onClick={() => {
+        disabled={disabled}
+        title="書いたものをすべて消して、はじめから書きます"
+        onClick={() => setAsking(true)}
+      >
+        <RotateCcw size={15} />
+        初期化
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        message="初期化しますか？ 書いたものをすべて消して、はじめからにします。 この PC の下書きは元に戻せません（Wiki・Note に残したページは消えません）。"
+        onConfirm={() => {
           onClear();
           setAsking(false);
         }}
-      >
-        消す
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
-        やめる
-      </Button>
-    </span>
-  ) : (
-    <Button variant="ghost" size="sm" disabled={disabled} onClick={() => setAsking(true)}>
-      すべて消して始める
-    </Button>
+        onCancel={() => setAsking(false)}
+      />
+    </>
   );
+  return slot ? createPortal(content, slot) : content;
 }
