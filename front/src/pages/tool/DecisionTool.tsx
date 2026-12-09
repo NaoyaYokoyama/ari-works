@@ -268,13 +268,6 @@ export default function DecisionTool() {
             ))}
           </select>
         </label>
-        <Field
-          label="選んだ理由（合計のほかに考えたこと・あきらめたこと）"
-          value={decision.reason}
-          maxLength={2000}
-          multiline
-          onChange={(reason) => update({ reason })}
-        />
       </section>
 
       <SaveToContent

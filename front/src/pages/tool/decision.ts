@@ -20,7 +20,6 @@ export type Decision = {
   criteria: Criterion[];
   // 選んだ選択肢の id（まだなら空）
   chosen: string;
-  reason: string;
 };
 
 export const POINTS = [1, 2, 3, 4, 5] as const;
@@ -36,7 +35,6 @@ export function newDecision(newId: () => string): Decision {
     ],
     criteria: [{ id: newId(), name: "", weight: 3, scores: {} }],
     chosen: "",
-    reason: "",
   };
 }
 
@@ -101,10 +99,6 @@ export function decisionMarkdown(decision: Decision, date: string) {
     "## 選んだもの",
     "",
     chosen?.name ?? "",
-    "",
-    "## 選んだ理由",
-    "",
-    decision.reason.trim(),
     "",
   ].join("\n");
 }
@@ -201,8 +195,14 @@ export function parseDecision(markdown: string, newId: () => string): Parsed<Dec
   if (chosenName && !chosen) {
     skipped += 1;
   }
+  // 前の版の「選んだ理由」は、選んだもののメモに移す（選んだものが無ければ捨てずに 1 つ目へ）
+  const reason = section(markdown, "選んだ理由");
+  const target = chosen ?? options[0];
+  if (reason && target) {
+    target.memo = [target.memo, reason].filter(Boolean).join("\n\n");
+  }
   return {
-    value: { question: question ?? "", options, criteria, chosen: chosen?.id ?? "", reason: section(markdown, "選んだ理由") },
+    value: { question: question ?? "", options, criteria, chosen: chosen?.id ?? "" },
     skipped,
   };
 }
@@ -215,7 +215,7 @@ export function isDecision(value: unknown): value is Decision {
   const decision = value as Record<string, unknown>;
   const isText = (item: unknown, key: string) => typeof (item as Record<string, unknown>)[key] === "string";
   return (
-    ["question", "chosen", "reason"].every((key) => isText(decision, key)) &&
+    ["question", "chosen"].every((key) => isText(decision, key)) &&
     Array.isArray(decision.options) &&
     decision.options.every((option: unknown) => typeof option === "object" && option !== null && isText(option, "id") && isText(option, "name")) &&
     Array.isArray(decision.criteria) &&

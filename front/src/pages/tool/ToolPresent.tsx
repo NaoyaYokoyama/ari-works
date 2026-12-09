@@ -241,7 +241,6 @@ function DecisionView() {
           <p>
             選んだもの: <span className="font-semibold">{chosen.name}</span>
           </p>
-          {decision.reason && <p className="whitespace-pre-wrap text-muted-foreground">{decision.reason}</p>}
         </div>
       )}
     </>
