@@ -28,10 +28,7 @@ pub fn get_docs(
         let (front_matter, _) = parse_front_matter(&content);
         let path = relative_slash_path(root, &file)
             .ok_or_else(|| io::Error::other("Docs のフォルダの外のファイルです"))?;
-        let name = file
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_default();
+        let name = crate::common::fs_util::file_name(&file);
         docs.push(DocEntry {
             path,
             name,

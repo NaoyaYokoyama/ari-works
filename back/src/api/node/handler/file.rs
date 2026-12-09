@@ -13,10 +13,7 @@ pub async fn download_node(
         node::file_for_download(&state.config.folder_root, &query.path).map_err(to_api_error)?;
     // 大きなファイルでもメモリに全部読まないよう、少しずつ読んで送る（API0310）
     let file = tokio::fs::File::open(&path).await.map_err(to_api_error)?;
-    let name = path
-        .file_name()
-        .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_default();
+    let name = crate::common::fs_util::file_name(&path);
     let body = axum::body::Body::from_stream(tokio_util::io::ReaderStream::new(file));
     Ok(attachment(&name, "application/octet-stream", body))
 }

@@ -15,6 +15,13 @@ pub fn relative_slash_path(root: &Path, path: &Path) -> Option<String> {
     )
 }
 
+// パスの最後の名前（無ければ空）
+pub fn file_name(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_default()
+}
+
 // 移す。別のディスク（ドライブ）へは rename できないため、そのときだけコピーしてから消す。
 // それ以外の失敗（Windows でほかのアプリが開いている・権限が無いなど）はそのまま返す。
 // コピーに切り替えると、消す途中で開いているファイルに当たって止まり、元の一部だけが消えるため（2026-12-01）

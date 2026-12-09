@@ -1,5 +1,5 @@
 use crate::api::node::{response::Node, response::NodeResponse};
-use crate::common::fs_util::{copy_recursive, relative_slash_path, split_extension};
+use crate::common::fs_util::{copy_recursive, file_name, relative_slash_path, split_extension};
 use crate::common::time::{local_minutes, local_minutes_of};
 use crate::model::node_type::NodeType;
 use crate::repository::{favorite as favorite_repo, node as node_repo};
@@ -196,12 +196,6 @@ pub fn update_description(
 // ノードのルートからの相対パス（一覧取得と同じ作り方。node テーブルのパスと一致させるため）
 fn relative_path(folder_root: &str, full_path: &Path) -> String {
     relative_slash_path(Path::new(folder_root), full_path).unwrap_or_default()
-}
-
-fn file_name(path: &Path) -> String {
-    path.file_name()
-        .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_default()
 }
 
 fn conflict(message: String) -> std::io::Error {

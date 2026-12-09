@@ -85,10 +85,7 @@ fn keep(
         .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|duration| duration.as_secs() as i64)
         .unwrap_or_default();
-    let name = full
-        .file_name()
-        .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_default();
+    let name = crate::common::fs_util::file_name(&full);
     conn.execute(
         "INSERT INTO node_version (version_id, node_id, name, size, modified_at, replaced_by, replaced_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",

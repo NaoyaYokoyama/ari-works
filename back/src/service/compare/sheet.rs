@@ -3,6 +3,8 @@ use calamine::{Reader, open_workbook_auto};
 use serde::Serialize;
 use std::path::Path;
 
+use crate::common::fs_util::file_name;
+
 use super::diff::{Op, diff};
 
 // 表の大きさの上限（画面に出せる量に抑える）。超えた分は出さず truncated にする
@@ -215,12 +217,6 @@ fn compare_formulas(rows: &mut [RowCompare], left: &Grid, right: &Grid) {
             row.kind = "changed";
         }
     }
-}
-
-fn file_name(path: &Path) -> String {
-    path.file_name()
-        .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_default()
 }
 
 fn one_side(grid: &Grid, left: bool) -> Vec<RowCompare> {

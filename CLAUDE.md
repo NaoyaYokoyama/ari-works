@@ -40,7 +40,7 @@
 
 ### 共通
 
-- ユーザーのデータを扱う API はログイン必須（`auth::get_login_user` → 未ログインは 401）
+- ユーザーのデータを扱う API はログイン必須（`api/guard.rs` の `guard::login` → 未ログインは 401。管理者だけは `guard::admin`、ローカルの人と管理者は `guard::manage`）
 - DB の書き込みをまとめるときは `database/transaction.rs` の `atomic`（SAVEPOINT。入れ子にできる）を使う。ファイルを動かしてから DB を書く処理は、DB に失敗したらファイルを戻す（`service/trash.rs` の `move_to_trash`）。重いファイル操作・広い検索は `spawn_blocking` で行う（2026-11-30 の全ソースの見直し）
 - 安全（2026-11-27。docs の 0020_非機能要件 3）: SQL に利用者から来る値（タイトル・本文・ファイル名・パス・検索語など）を混ぜず必ず「?」で渡す。`format!` で SQL を組み立ててよいのは `database/sql_guard.rs` の `ALLOWED` の名前（決まった値か数）だけで、テストが見張る。DB は `connection::connect` で開き（`harden` が ATTACH などを断る。`VACUUM INTO` は `connection::vacuum_into`）。Markdown を表示するときは `lib/safeMarkdown.ts` の `safeRehypePlugins` を必ず渡す（本文の HTML を絞る）。`dangerouslySetInnerHTML` は使わない（mermaid の SVG だけ）。デスクトップアプリは `tauri.conf.json` の CSP。外から読み込むものを足したら CSP も直す。タブの中はアプリの画面だけで、外のリンクは OS のブラウザで開く（`tabs.rs` の `on_navigation`・`on_new_window`。画面を作る処理を足したら同じものを付ける）。サーバーで画像を読み込むときは先に縦横を見る（画像の爆弾。`image_compress.rs`・`search/ocr.rs`）
 - 動作モード: ローカルモード（個人用。ユーザー `local`、ログインなし、**`127.0.0.1` だけで待ち受ける**）と共有モード（`back <config.toml>` でサーバーとして起動。`bind_address`・`port`。docs の OP0007）
