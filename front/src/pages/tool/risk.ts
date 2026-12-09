@@ -46,6 +46,13 @@ export function severityOf(score: number): "high" | "medium" | "low" {
   return score >= 6 ? "high" : score >= 3 ? "medium" : "low";
 }
 
+// 重さの色（画面）
+export const SEVERITY_COLORS = {
+  high: "bg-destructive/15 text-destructive border-destructive/40",
+  medium: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40",
+  low: "bg-muted text-muted-foreground border-border",
+} as const;
+
 export const SEVERITY_LABEL = { high: "重い", medium: "中くらい", low: "軽い" } as const;
 
 export function newRisk(id: string): Risk {

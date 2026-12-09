@@ -211,9 +211,13 @@ function MainLayout({
     }
   }, [docsEnabled, location.pathname, location.search, navigate]);
 
+  // 図だけを出す窓（画面共有用。FN1001-BR09）は、ヘッダーなどを出さず、前回の画面にもしない
+  const presenting = location.pathname === "/tool/present";
   useEffect(() => {
-    rememberLastPage(location.pathname, location.search);
-  }, [location.pathname, location.search]);
+    if (!presenting) {
+      rememberLastPage(location.pathname, location.search);
+    }
+  }, [location.pathname, location.search, presenting]);
 
   // 管理者だが、この PC を管理者の PC に登録していない（FN0102-BR12）
   useEffect(() => {
@@ -229,15 +233,19 @@ function MainLayout({
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
       <TabStrip />
-      <Header
-        displayName={displayName}
-        onLogout={onLogout}
-        onNewWindow={openNewWindow}
-      />
+      {!presenting && (
+        <>
+          <Header
+            displayName={displayName}
+            onLogout={onLogout}
+            onNewWindow={openNewWindow}
+          />
 
-      {favoritesBar && <FavoritesBar />}
+          {favoritesBar && <FavoritesBar />}
 
-      <UpdateNotice />
+          <UpdateNotice />
+        </>
+      )}
 
       <div ref={contentRef} className="min-h-0 flex-1">
         {children}

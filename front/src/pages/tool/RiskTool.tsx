@@ -7,7 +7,6 @@ import { fillTemplate } from "@/pages/content/contentTemplates";
 import LoadFromContent, { type ContentSource, isContentSource } from "@/pages/tool/LoadFromContent";
 import {
   byWeight,
-  type Grade,
   GRADES,
   isRisks,
   newRisk,
@@ -17,22 +16,14 @@ import {
   riskMarkdown,
   type RiskStatus,
   scoreOf,
+  SEVERITY_COLORS,
   SEVERITY_LABEL,
   severityOf,
 } from "@/pages/tool/risk";
 import SaveToContent from "@/pages/tool/SaveToContent";
+import { RiskHeatMap } from "@/pages/tool/ToolDiagrams";
 import { ClearButton, Field, Segmented } from "@/pages/tool/ToolParts";
 import { newId, useDraft } from "@/pages/tool/useDraft";
-
-const SEVERITY_COLORS = {
-  high: "bg-destructive/15 text-destructive border-destructive/40",
-  medium: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40",
-  low: "bg-muted text-muted-foreground border-border",
-} as const;
-
-// 表の行（上が影響の大きいもの）
-const IMPACTS: Grade[] = [3, 2, 1];
-const LIKELIHOODS: Grade[] = [1, 2, 3];
 
 // リスク管理表（FN1011）。起こりやすさと影響でリスクの重さを出し、対策・担当・状態を書いて Wiki・Note に残す
 export default function RiskTool() {
@@ -64,17 +55,7 @@ export default function RiskTool() {
   return (
     <div className="flex flex-col gap-6">
       <section aria-label="重さの表" className="flex flex-col gap-1">
-        <div className="grid grid-cols-[auto_repeat(3,1fr)] gap-1.5 text-sm">
-          {IMPACTS.map((impact) => (
-            <Row key={impact} impact={impact} risks={written} numberOf={numberOf} />
-          ))}
-          <span />
-          {LIKELIHOODS.map((likelihood) => (
-            <span key={likelihood} className="text-center text-xs text-muted-foreground">
-              起こりやすさ {GRADES[likelihood - 1].label}
-            </span>
-          ))}
-        </div>
+        <RiskHeatMap risks={written} numberOf={numberOf} onPick={(id) => document.getElementById(`risk-${id}`)?.focus()} />
         <p className="text-xs text-muted-foreground">
           重さ = 起こりやすさ × 影響（高 3・中 2・低 1）。6 以上は重い（赤）、3〜4 は中くらい（黄）。数字は下のリスクの番号です
         </p>
@@ -195,43 +176,6 @@ export default function RiskTool() {
         disabledReason={written.length === 0 ? "リスクを 1 つ以上書くと残せます" : ""}
       />
     </div>
-  );
-}
-
-// 重さの表の 1 行（影響ごと）
-function Row({ impact, risks, numberOf }: { impact: Grade; risks: Risk[]; numberOf: (id: string) => number }) {
-  return (
-    <>
-      <span className="flex items-center pr-1 text-xs text-muted-foreground">影響 {GRADES[impact - 1].label}</span>
-      {LIKELIHOODS.map((likelihood) => {
-        const score = impact * likelihood;
-        const here = risks.filter((risk) => risk.impact === impact && risk.likelihood === likelihood);
-        return (
-          <div
-            key={likelihood}
-            className={twMerge(
-              "flex min-h-14 flex-col gap-1 rounded-md border p-2",
-              SEVERITY_COLORS[severityOf(score)],
-            )}
-          >
-            <span className="text-[0.6875rem] opacity-80">重さ {score}</span>
-            <div className="flex flex-wrap gap-1">
-              {here.map((risk) => (
-                <button
-                  key={risk.id}
-                  type="button"
-                  title={risk.content}
-                  onClick={() => document.getElementById(`risk-${risk.id}`)?.focus()}
-                  className="min-w-6 rounded-full border border-current bg-background px-1.5 text-xs font-semibold"
-                >
-                  {numberOf(risk.id)}
-                </button>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-    </>
   );
 }
 

@@ -92,3 +92,7 @@ export const TOOLS = [
 ] as const;
 
 export type ToolId = (typeof TOOLS)[number]["id"];
+
+// 図だけを出す窓（ToolPresent.tsx。FN1001-BR09）で出せる道具
+export const PRESENTABLE = ["stakeholder", "logicTree", "risk", "issue", "decision"] as const;
+export type Presentable = (typeof PRESENTABLE)[number];

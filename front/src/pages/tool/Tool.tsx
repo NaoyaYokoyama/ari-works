@@ -1,9 +1,12 @@
-import { Settings2 } from "lucide-react";
+import { MonitorUp, Settings2 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
+import { useDesktop } from "@/app/DesktopContext";
 import { usePreferences } from "@/app/preferences";
 import { usePageTitle } from "@/app/tabs";
 import { useGuardedNavigate } from "@/app/useGuardedNavigate";
+import { openNewWindow } from "@/app/windows";
+import Button from "@/components/common/Button";
 import PageSidebar from "@/components/common/PageSidebar";
 import SidebarItem from "@/components/common/SidebarItem";
 import ChimeTool from "@/pages/tool/ChimeTool";
@@ -18,7 +21,7 @@ import QrTool from "@/pages/tool/QrTool";
 import RiskTool from "@/pages/tool/RiskTool";
 import ScanTool from "@/pages/tool/ScanTool";
 import StakeholderTool from "@/pages/tool/StakeholderTool";
-import { type ToolId, TOOLS } from "@/pages/tool/toolList";
+import { PRESENTABLE, type ToolId, TOOLS } from "@/pages/tool/toolList";
 
 // Tool（FN1001）。道具の一覧は toolList.ts
 
@@ -40,6 +43,7 @@ const VIEWS: Record<ToolId, () => React.JSX.Element> = {
 export default function Tool() {
   const [params, setParams] = useSearchParams();
   const navigate = useGuardedNavigate();
+  const placeId = useDesktop()?.place.id;
   const { hiddenTools } = usePreferences();
   // 設定で隠した道具は一覧に出さない（FN1001-BR08）。URL で開いた道具（ヘッダーのポモドーロの残りなど）は隠していても出す
   const shown = TOOLS.filter((tool) => !hiddenTools.includes(tool.id));
@@ -73,10 +77,24 @@ export default function Tool() {
       </PageSidebar>
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-6 py-6">
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <tool.icon size={20} className="text-brand" />
-            {tool.label}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="flex items-center gap-2 text-xl font-semibold">
+              <tool.icon size={20} className="text-brand" />
+              {tool.label}
+            </h1>
+            {PRESENTABLE.some((item) => item === current) && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="ml-auto"
+                title="入力欄を出さずに図だけを大きく出す窓を開きます。画面共有ではこの窓を映し、ここで書き足すと図もすぐ変わります"
+                onClick={() => void openNewWindow(`/tool/present?tool=${current}`, null, placeId).catch(console.error)}
+              >
+                <MonitorUp size={15} />
+                図だけを別の窓で開く
+              </Button>
+            )}
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">{tool.description}</p>
           <div className="mt-6">
             <View />

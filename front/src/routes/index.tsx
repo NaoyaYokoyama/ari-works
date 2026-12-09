@@ -9,6 +9,7 @@ import Note from "@/pages/note/Note";
 import Setting from "@/pages/setting/Setting";
 import Task from "@/pages/task/Task";
 import Tool from "@/pages/tool/Tool";
+import ToolPresent from "@/pages/tool/ToolPresent";
 import Wiki from "@/pages/wiki/Wiki";
 
 function AppRoutes() {
@@ -23,6 +24,8 @@ function AppRoutes() {
       <Route path="/task" element={<Task />} />
       {/* 便利な道具（時報・ポモドーロタイマー。FN1001・FN1003・FN1004） */}
       <Route path="/tool" element={<Tool />} />
+      {/* 図だけを出す窓（画面共有用。FN1001-BR09） */}
+      <Route path="/tool/present" element={<ToolPresent />} />
       {/* Docs を使わない設定（既定）では開けないので Home へ */}
       <Route path="/docs" element={user?.docsEnabled ? <Docs /> : <Navigate to="/" replace />} />
       <Route path="/setting" element={<Setting />} />
