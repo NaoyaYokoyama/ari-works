@@ -4,6 +4,7 @@ import { type ComponentProps, Fragment, useEffect, useState } from "react";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
 import Kbd from "@/components/common/Kbd";
+import Textarea from "@/components/common/Textarea";
 import { ResetButton, SettingCard, SettingPanel, SettingRow, Toggle } from "@/pages/setting/SettingPanel";
 import { DEFAULT_VIM_KEYS, VIM_ACTION_GROUPS, VIM_ACTIONS, type VimActionId } from "@/vim/actions";
 import { displayToken, parseBinding } from "@/vim/keys";
@@ -279,14 +280,14 @@ export default function VimSetting() {
           <p className="mt-0.5 text-xs text-muted-foreground">
             vimrc と同じ書き方で、1 行に 1 つ。使えるのは map・nmap・vmap・imap と noremap の仲間、unmap、set です
           </p>
-          <textarea
+          <Textarea
             id="vim-vimrc"
             value={settings.vimrc}
             onChange={(e) => setVimSettings({ vimrc: e.target.value })}
             placeholder={VIMRC_EXAMPLE}
             rows={6}
             spellCheck={false}
-            className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
+            className="mt-2 font-mono"
           />
           {vimrcWarnings.map(({ line, number }) => (
             <p key={number} className="text-xs text-warning">

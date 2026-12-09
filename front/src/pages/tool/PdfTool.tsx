@@ -6,6 +6,7 @@ import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import { formatSize } from "@/lib/fileType";
 import { errorMessage } from "@/lib/format";
 import FolderFileDialog from "@/pages/tool/FolderFileDialog";
@@ -236,18 +237,18 @@ export default function PdfTool() {
                   title="使うページ。空ならすべて（例: 1-3,5,8-）"
                   className="w-36"
                 />
-                <select
+                <Select
                   value={String(item.rotate)}
                   onChange={(event) => update(item.id, { rotate: Number(event.target.value) as Item["rotate"] })}
                   aria-label={`「${item.name}」を回す`}
-                  className="h-9 rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+                  className="h-9"
                 >
                   {ROTATIONS.map((rotation) => (
                     <option key={rotation.value} value={rotation.value}>
                       {rotation.label}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <div className="flex items-center">
                   <IconButton label="上へ" disabled={index === 0} onClick={() => move(index, -1)}>
                     <ArrowUp size={16} />

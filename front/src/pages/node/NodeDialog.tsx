@@ -6,6 +6,7 @@ import { deleteNode, updateNodeDescription } from "@/api/node";
 import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
+import Textarea from "@/components/common/Textarea";
 import { errorMessage } from "@/lib/format";
 import type { Node } from "@/types/node";
 import { NodeType } from "@/types/nodeType";
@@ -152,7 +153,7 @@ function NodeDialog({ nodeOpen, node, onClose, onOpen, onChanged }: Props) {
             {Array.from(description.trim()).length} / {MAX_DESCRIPTION}
           </span>
         </span>
-        <textarea
+        <Textarea
           value={description}
           maxLength={MAX_DESCRIPTION}
           rows={3}
@@ -164,7 +165,6 @@ function NodeDialog({ nodeOpen, node, onClose, onOpen, onChanged }: Props) {
               void saveDescription();
             }
           }}
-          className="w-full resize-y rounded-md border border-border bg-background px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none"
         />
       </label>
       <div className="mt-2 flex justify-end">

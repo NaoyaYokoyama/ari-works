@@ -1,5 +1,5 @@
 import { DatabaseBackup, Download, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   createBackup,
@@ -14,6 +14,7 @@ import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { saveBlob } from "@/lib/download";
 import { formatSize } from "@/lib/fileType";
@@ -33,19 +34,6 @@ const KINDS: Record<string, string> = {
   manual: "手動",
   before_restore: "復元の前",
 };
-
-function Select({ id, value, onChange, children }: { id: string; value: string | number; onChange: (value: string) => void; children: ReactNode }) {
-  return (
-    <select
-      id={id}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-    >
-      {children}
-    </select>
-  );
-}
 
 // バックアップ（FN0901）。ローカルモード、共有モードの管理者と許可を付けた利用者（FN0102-BR11）。
 // ダウンロード・復元・削除は管理者だけ（全員の Note も入っているため）
@@ -140,7 +128,7 @@ export default function BackupSetting() {
           <form onSubmit={save} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <Field label="自動のバックアップ" htmlFor="backup-interval">
-                <Select id="backup-interval" value={settings.interval} onChange={(interval) => update({ interval })}>
+                <Select id="backup-interval" className="w-full" value={settings.interval} onChange={(e) => update({ interval: e.target.value })}>
                   {INTERVALS.map((item) => (
                     <option key={item.value} value={item.value}>
                       {item.label}
@@ -149,7 +137,7 @@ export default function BackupSetting() {
                 </Select>
               </Field>
               <Field label="時刻" htmlFor="backup-hour">
-                <Select id="backup-hour" value={settings.hour} onChange={(hour) => update({ hour: Number(hour) })}>
+                <Select id="backup-hour" className="w-full" value={settings.hour} onChange={(e) => update({ hour: Number(e.target.value) })}>
                   {Array.from({ length: 24 }, (_, hour) => (
                     <option key={hour} value={hour}>
                       {hour} 時ごろ

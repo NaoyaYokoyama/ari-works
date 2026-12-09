@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { getFavorites } from "@/api/home";
+import { sharedChannel } from "@/lib/channel";
 import type { Favorite } from "@/types/favorite";
 
 // お気に入りが変わったことを、この画面の部品（お気に入りバー・ホームの一覧）とほかのタブ・ウィンドウに知らせる（FN0601-BR09）
 const CHANNEL = "ari-works-favorites";
-let channel: BroadcastChannel | null = null;
 const listeners = new Set<() => void>();
+let listening = false;
 
 function favoritesChannel() {
-  if (!channel && typeof BroadcastChannel !== "undefined") {
-    channel = new BroadcastChannel(CHANNEL);
+  const channel = sharedChannel(CHANNEL);
+  if (channel && !listening) {
+    listening = true;
     channel.addEventListener("message", () => listeners.forEach((listener) => listener()));
   }
   return channel;

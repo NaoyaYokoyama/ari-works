@@ -6,6 +6,7 @@ import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { errorMessage, formatDateTime } from "@/lib/format";
 import { SettingPanel } from "@/pages/setting/SettingPanel";
@@ -129,15 +130,15 @@ function ExclusionList({
     <>
       {editable ? (
         <form onSubmit={add} className="mb-4 flex flex-wrap gap-2">
-          <select
+          <Select
             value={kind}
             onChange={(e) => setKind(e.target.value as ExclusionKind)}
             aria-label="指定の仕方"
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+            className="h-9"
           >
             <option value="name">{KIND_LABELS.name}</option>
             <option value="path">{KIND_LABELS.path}</option>
-          </select>
+          </Select>
           <Input
             value={value}
             onChange={(e) => setValue(e.target.value)}

@@ -21,6 +21,7 @@ import {
   ZOOM_LEVELS,
 } from "@/app/preferences";
 import { type ThemePreference, useTheme } from "@/app/theme";
+import Select from "@/components/common/Select";
 import {
   ResetButton,
   Segmented,
@@ -191,11 +192,11 @@ export function BehaviorSetting() {
           description="「前回の画面」は、最後に開いていた画面（Home・Folder・Note・Wiki・Docs・設定）を開きます。URL で画面を指定して開いたときは、その画面を開きます。Docs を使わない設定のときは、Docs の代わりに Home を開きます"
           htmlFor="start-page"
         >
-          <select
+          <Select
             id="start-page"
             value={preferences.startPage}
             onChange={(e) => setPreference("startPage", e.target.value as Preferences["startPage"])}
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+            className="h-9"
           >
             {START_PAGES.filter(
               (page) => page.value !== "docs" || user?.docsEnabled || preferences.startPage === "docs",
@@ -204,7 +205,7 @@ export function BehaviorSetting() {
                 {page.label}
               </option>
             ))}
-          </select>
+          </Select>
         </SettingRow>
       </SettingCard>
 

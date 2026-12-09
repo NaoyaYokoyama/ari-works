@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
 import IconButton from "@/components/common/IconButton";
+import { useEscapeClose } from "@/components/common/useEscapeClose";
 
 type Props = {
   open: boolean;
@@ -25,21 +26,7 @@ function Dialog({
   footer,
   className,
 }: Props) {
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, onClose]);
+  useEscapeClose(open, onClose);
 
   if (!open) {
     return null;

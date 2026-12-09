@@ -8,6 +8,7 @@ import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { errorMessage } from "@/lib/format";
 import { Field, SettingPanel } from "@/pages/setting/SettingPanel";
@@ -184,17 +185,17 @@ export default function UserManagement() {
                 )}
               </div>
               {/* ロール（管理者・利用者）を見て、その場で変える。自分は変えられない（管理者がいなくなるのを防ぐ） */}
-              <select
+              <Select
                 aria-label={`「${item.displayName}」のロール`}
                 title={item.userId === user?.userId ? "自分のロールは変えられません" : "ロールを変える"}
                 value={item.isAdmin ? "admin" : "user"}
                 disabled={item.userId === user?.userId}
                 onChange={(e) => void changeUserRole(item, e.target.value === "admin")}
-                className="h-8 shrink-0 rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-60"
+                className="h-8 shrink-0"
               >
                 <option value="admin">管理者</option>
                 <option value="user">利用者</option>
-              </select>
+              </Select>
               <IconButton label="パスワードを再設定" onClick={() => setResetting(item)}>
                 <KeyRound size={16} />
               </IconButton>

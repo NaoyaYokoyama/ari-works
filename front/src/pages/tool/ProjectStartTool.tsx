@@ -6,6 +6,7 @@ import { useApp } from "@/app/AppContext";
 import { useGuardedNavigate } from "@/app/useGuardedNavigate";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { ariLinkTarget } from "@/lib/ariLink";
 import { errorMessage } from "@/lib/format";
@@ -164,10 +165,10 @@ export default function ProjectStartTool() {
         </label>
         <label className="flex max-w-md flex-col gap-1 text-xs text-muted-foreground">
           作る場所
-          <select
+          <Select
             value={parentId}
             onChange={(event) => setParentId(event.target.value)}
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+            className="h-9"
           >
             <option value="">Wiki の一番上</option>
             {choices.map((choice) => (
@@ -175,7 +176,7 @@ export default function ProjectStartTool() {
                 {choice.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </section>
 

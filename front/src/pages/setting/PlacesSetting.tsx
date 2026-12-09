@@ -8,6 +8,7 @@ import { DEFAULT_LOCAL_NAME, PLACE_COLOR_CLASS, PLACE_COLORS } from "@/app/place
 import Button from "@/components/common/Button";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import { errorMessage } from "@/lib/format";
 import { SettingPanel } from "@/pages/setting/SettingPanel";
 import { checkServer } from "@/pages/setup/serverCheck";
@@ -241,11 +242,11 @@ export default function PlacesSetting() {
               起動したときの場所
             </label>
             <p className="mb-3 text-xs text-muted-foreground">アプリを起動したときに開く場所です</p>
-            <select
+            <Select
               id="start-place"
               value={draft.startPlace}
               onChange={(e) => setDraft({ ...draft, startPlace: e.target.value })}
-              className="h-9 w-full max-w-sm rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+              className="h-9 w-full max-w-sm"
             >
               <option value="last">前回の場所</option>
               <option value="local">{draft.localName.trim() || DEFAULT_LOCAL_NAME}</option>
@@ -254,7 +255,7 @@ export default function PlacesSetting() {
                   {server.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </section>
 
           <div className="flex justify-end gap-2">

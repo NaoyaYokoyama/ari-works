@@ -9,6 +9,7 @@ import { useGuardedNavigate } from "@/app/useGuardedNavigate";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { AUDIT_GROUPS,auditActionLabel, auditOpenTarget, auditTargetLabel } from "@/lib/auditActions";
 import { errorMessage, formatDateTime } from "@/lib/format";
@@ -83,8 +84,6 @@ export default function AuditLogSetting() {
       .finally(() => setLoadingMore(false));
   };
 
-  const select = "h-9 rounded-md border border-border bg-background px-2 text-sm";
-
   return (
     <SettingPanel
       title="変更の記録"
@@ -97,21 +96,21 @@ export default function AuditLogSetting() {
           〜
           <Input type="date" aria-label="期間の終わり" value={to} onChange={(e) => setTo(e.target.value)} className="w-36" />
         </label>
-        <select aria-label="人" value={userId} onChange={(e) => setUserId(e.target.value)} className={select}>
+        <Select aria-label="人" value={userId} onChange={(e) => setUserId(e.target.value)}>
           <option value="">すべての人</option>
           {users.map((user) => (
             <option key={user.userId} value={user.userId}>
               {user.displayName}（{user.userId}）
             </option>
           ))}
-        </select>
-        <select aria-label="種類" value={group} onChange={(e) => setGroup(e.target.value)} className={select}>
+        </Select>
+        <Select aria-label="種類" value={group} onChange={(e) => setGroup(e.target.value)}>
           {AUDIT_GROUPS.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
             </option>
           ))}
-        </select>
+        </Select>
         <div className="relative min-w-48 flex-1">
           <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
           <Input

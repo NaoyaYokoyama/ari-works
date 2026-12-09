@@ -5,6 +5,8 @@ import { twMerge } from "tailwind-merge";
 
 import Button from "@/components/common/Button";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import Select from "@/components/common/Select";
+import Textarea from "@/components/common/Textarea";
 import { useToolActions } from "@/pages/tool/toolActions";
 
 // 表を作る道具（FN1010〜FN1014）で使う小さな部品
@@ -49,13 +51,13 @@ export function SelectField<T extends string>({
   return (
     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
       {label}
-      <select value={value} onChange={(event) => onChange(event.target.value as T)} className={CONTROL}>
+      <Select value={value} onChange={(event) => onChange(event.target.value as T)} className="h-8">
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -159,14 +161,14 @@ export function Field({
   return (
     <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
       {label}
-      <textarea
+      <Textarea
         id={inputId}
         value={value}
         rows={multiline ? 3 : 1}
         maxLength={maxLength}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className={twMerge("field-sizing-content min-h-9 resize-none rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30", multiline && "min-h-20", compact && "min-h-8 py-1")}
+        className={twMerge("field-sizing-content min-h-9 resize-none py-1.5", multiline && "min-h-20", compact && "min-h-8 py-1")}
       />
     </label>
   );

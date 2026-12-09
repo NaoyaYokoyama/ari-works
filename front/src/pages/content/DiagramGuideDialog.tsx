@@ -5,6 +5,7 @@ import { twMerge } from "tailwind-merge";
 import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
 import Mermaid from "@/components/common/Mermaid";
+import Textarea from "@/components/common/Textarea";
 import { type DiagramKind, DIAGRAMS } from "@/pages/content/markdown/commands";
 import { COMMON_TIPS, DIAGRAM_GUIDES } from "@/pages/content/markdown/diagramGuide";
 
@@ -106,13 +107,13 @@ export default function DiagramGuideDialog({ open, onClose, onInsert }: Props) {
                   </Button>
                 )}
               </div>
-              <textarea
+              <Textarea
                 aria-label="図の例"
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 spellCheck={false}
                 rows={12}
-                className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-[0.8125rem] outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+                className="font-mono text-[0.8125rem]"
               />
             </div>
             <div className="flex min-w-0 flex-col gap-1">

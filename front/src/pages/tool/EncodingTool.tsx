@@ -4,6 +4,7 @@ import { twMerge } from "tailwind-merge";
 
 import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
+import Select from "@/components/common/Select";
 import { formatSize } from "@/lib/fileType";
 import { errorMessage } from "@/lib/format";
 import {
@@ -217,11 +218,11 @@ export default function EncodingTool() {
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-sm">
               読む文字コード
-              <select
+              <Select
                 aria-label="読む文字コード"
                 value={decoder ?? ""}
                 onChange={(event) => select(selected, event.target.value)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+                className="h-9"
               >
                 {!decoder && <option value="">（選んでください）</option>}
                 {DECODERS.map((item) => (
@@ -229,7 +230,7 @@ export default function EncodingTool() {
                     {item.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {override && <span className="text-xs text-muted-foreground">判定とは違う文字コードで読んでいます</span>}
             <Button variant="secondary" size="sm" className="ml-auto" disabled={!decoder} onClick={() => void saveAsUtf8("folder")}>

@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 
 import Button from "@/components/common/Button";
+import Select from "@/components/common/Select";
 import { today } from "@/lib/date";
 import { fillTemplate } from "@/pages/content/contentTemplates";
 import {
@@ -233,18 +234,14 @@ export default function DecisionTool() {
       <section aria-label="選んだもの" className="flex flex-col gap-3">
         <label className="flex max-w-xs flex-col gap-1 text-xs text-muted-foreground">
           選んだもの
-          <select
-            value={decision.chosen}
-            onChange={(event) => update({ chosen: event.target.value })}
-            className={INPUT}
-          >
+          <Select value={decision.chosen} onChange={(event) => update({ chosen: event.target.value })} className={INPUT}>
             <option value="">まだ決めていない</option>
             {namedOptions(decision).map((option) => (
               <option key={option.id} value={option.id}>
                 {option.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </section>
 
@@ -272,13 +269,13 @@ function PointSelect({
   onChange: (text: string) => void;
 }) {
   return (
-    <select aria-label={label} value={value ?? ""} onChange={(event) => onChange(event.target.value)} className={INPUT}>
+    <Select aria-label={label} value={value ?? ""} onChange={(event) => onChange(event.target.value)} className={INPUT}>
       {empty && <option value="">−</option>}
       {POINTS.map((point) => (
         <option key={point} value={point}>
           {point}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

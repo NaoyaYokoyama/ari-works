@@ -1,7 +1,7 @@
 import { TriangleAlert } from "lucide-react";
-import { useEffect } from "react";
 
 import Button from "@/components/common/Button";
+import { useEscapeClose } from "@/components/common/useEscapeClose";
 
 type Props = {
   open: boolean;
@@ -17,21 +17,7 @@ export default function ConfirmDialog({
   onCancel,
 }: Props) {
   // Esc でキャンセル（Dialog と同じ）
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, onCancel]);
+  useEscapeClose(open, onCancel);
 
   if (!open) {
     return null;

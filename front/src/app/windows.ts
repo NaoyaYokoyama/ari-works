@@ -1,5 +1,6 @@
 import { setCurrentPlace } from "@/app/places";
 import { openNewWindow } from "@/app/tabs";
+import { sharedChannel } from "@/lib/channel";
 
 // 新しいウィンドウ（FN0301-BR36）。デスクトップアプリでは同じアプリの窓を増やし、ブラウザでは新しいタブで開く。
 // 窓は同じ場所（自分の PC・共有サーバー）・同じ画面で開く。画面に渡すもの（location.state）は state で渡す（app/tabs.ts）
@@ -45,14 +46,7 @@ export function openCurrentInNewWindow(placeId: string | undefined) {
 
 // ファイル・フォルダを変えたことをほかのウィンドウに知らせる。ほかのウィンドウは一覧を読み直す
 const CHANNEL = "ari-works-nodes";
-let channel: BroadcastChannel | null = null;
-
-function nodesChannel() {
-  if (!channel && typeof BroadcastChannel !== "undefined") {
-    channel = new BroadcastChannel(CHANNEL);
-  }
-  return channel;
-}
+const nodesChannel = () => sharedChannel(CHANNEL);
 
 export function notifyNodesChanged() {
   nodesChannel()?.postMessage("changed");

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { sharedChannel } from "@/lib/channel";
 import { readStorageJson, writeStorageJson } from "@/lib/storage";
 import type { Presentable } from "@/pages/tool/toolList";
 
@@ -52,14 +53,7 @@ export function useDraftView<T>(key: string, isValid: (value: unknown) => value 
 }
 
 const CHANNEL = "ari-works-tool-draft";
-let channel: BroadcastChannel | null = null;
-
-function draftChannel() {
-  if (!channel && typeof BroadcastChannel !== "undefined") {
-    channel = new BroadcastChannel(CHANNEL);
-  }
-  return channel;
-}
+const draftChannel = () => sharedChannel(CHANNEL);
 
 export function newId() {
   return crypto.randomUUID();

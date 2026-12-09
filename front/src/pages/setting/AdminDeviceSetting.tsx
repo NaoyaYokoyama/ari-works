@@ -14,6 +14,7 @@ import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { clientName } from "@/lib/clientName";
 import { errorMessage, formatDateTime } from "@/lib/format";
@@ -152,21 +153,21 @@ function DeviceList() {
       >
         <div className="flex flex-wrap items-end gap-2">
           <Field label="登録する人" htmlFor="admin-device-target">
-            <select
+            <Select
               id="admin-device-target"
               value={target}
               onChange={(e) => {
                 setTarget(e.target.value);
                 setPairing(null);
               }}
-              className="h-9 rounded-md border border-border bg-background px-2 text-sm"
+              className="h-9"
             >
               {admins.map((item) => (
                 <option key={item.userId} value={item.userId}>
                   {item.displayName}（{item.userId}）
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Button onClick={() => void issue()} disabled={!target}>
             コードを発行

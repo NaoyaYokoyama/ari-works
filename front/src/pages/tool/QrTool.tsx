@@ -7,6 +7,7 @@ import { useApp } from "@/app/AppContext";
 import { useDesktop } from "@/app/DesktopContext";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
 import { errorMessage } from "@/lib/format";
 import { isLoopback, QR_MARGIN, qrModules, qrPng } from "@/pages/tool/qrCode";
 import { useToolSave } from "@/pages/tool/useToolSave";
@@ -109,18 +110,18 @@ export default function QrTool() {
               Wi-Fi か VPN につないだスマホで読んでください
             </p>
             {mobileUrls.length > 1 && (
-              <select
+              <Select
                 aria-label="URL"
                 value={urlIndex}
                 onChange={(event) => setUrlIndex(Number(event.target.value))}
-                className="h-9 w-fit rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+                className="h-9 w-fit"
               >
                 {mobileUrls.map((url, index) => (
                   <option key={url} value={index}>
                     {url}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
             {isLoopback(value) && (
               <p className="flex items-center gap-1.5 text-warning">

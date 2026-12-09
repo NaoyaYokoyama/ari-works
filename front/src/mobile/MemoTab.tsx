@@ -4,6 +4,7 @@ import { HttpError } from "@/api/client";
 import { getNote, getNotes, updateNote } from "@/api/note";
 import Button from "@/components/common/Button";
 import Spinner from "@/components/common/Spinner";
+import Textarea from "@/components/common/Textarea";
 import { today } from "@/lib/date";
 import { errorMessage } from "@/lib/format";
 import { LazyMarkdown } from "@/mobile/LazyMarkdown";
@@ -70,13 +71,13 @@ export default function MemoTab() {
   return (
     <div className="flex flex-col">
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2 border-b border-border p-3">
-        <textarea
+        <Textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
           rows={4}
           placeholder="思いついたことを書く"
           aria-label="メモ"
-          className="rounded-md border border-input bg-background px-3 py-2 text-base outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+          className="text-base"
         />
         <Button type="submit" size="lg" disabled={busy || !text.trim()}>
           {busy ? "足しています…" : "今日の Note に足す"}

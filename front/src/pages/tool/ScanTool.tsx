@@ -8,6 +8,7 @@ import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import Spinner from "@/components/common/Spinner";
+import Textarea from "@/components/common/Textarea";
 import { formatSize } from "@/lib/fileType";
 import { errorMessage } from "@/lib/format";
 import { fillTemplate } from "@/pages/content/contentTemplates";
@@ -205,12 +206,12 @@ export default function ScanTool() {
             </Button>
           </div>
           {text ? (
-            <textarea
+            <Textarea
               aria-label="読み取った文字"
               value={text}
               onChange={(event) => setText(event.target.value)}
               rows={Math.min(20, Math.max(6, text.split("\n").length + 1))}
-              className="rounded-md border border-input bg-background px-3 py-2 font-mono text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+              className="font-mono"
             />
           ) : (
             <p className="text-sm text-muted-foreground">文字が見つかりませんでした</p>

@@ -6,6 +6,8 @@ import { useOpenAriLink } from "@/app/useAriLink";
 import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
 import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
+import Textarea from "@/components/common/Textarea";
 import { type AriLink, ariLinkLabel } from "@/lib/ariLink";
 import { dateAfter } from "@/lib/date";
 import { estimateText, expectedOf, parseEstimate } from "@/pages/task/estimate";
@@ -178,18 +180,18 @@ export default function TaskDialog({ task, onClose, onSave, onDelete }: Props) {
             <label htmlFor="task-status" className="mb-1.5 block text-sm font-medium">
               状態
             </label>
-            <select
+            <Select
               id="task-status"
               value={status}
               onChange={(e) => setStatus(e.target.value as TaskStatus)}
-              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+              className="h-9 w-full"
             >
               {STATUSES.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -256,18 +258,18 @@ export default function TaskDialog({ task, onClose, onSave, onDelete }: Props) {
             <label htmlFor="task-repeat" className="mb-1.5 block text-sm font-medium">
               繰り返し
             </label>
-            <select
+            <Select
               id="task-repeat"
               value={repeat}
               onChange={(e) => setRepeat(e.target.value as TaskRepeat)}
-              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+              className="h-9 w-full"
             >
               {REPEATS.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
               ))}
-            </select>
+            </Select>
             {repeat && <p className="mt-1 text-xs text-muted-foreground">完了にすると、次の回のタスクを作ります</p>}
           </div>
         </div>
@@ -312,13 +314,12 @@ export default function TaskDialog({ task, onClose, onSave, onDelete }: Props) {
           <label htmlFor="task-description" className="mb-1.5 block text-sm font-medium">
             メモ
           </label>
-          <textarea
+          <Textarea
             id="task-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={5}
             placeholder="やることの詳しいこと・ari:// のリンクなど（Ctrl+Enter で保存）"
-            className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
           />
           {links.length > 0 && (
             <ul className="mt-2 space-y-1">

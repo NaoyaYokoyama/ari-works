@@ -8,6 +8,7 @@ import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
 import Input from "@/components/common/Input";
 import Spinner from "@/components/common/Spinner";
+import Textarea from "@/components/common/Textarea";
 import { errorMessage, formatRelative, normalizeText } from "@/lib/format";
 import { type ContentItem, type ContentKind, NOTE, WIKI } from "@/pages/content/contentKinds";
 import type { ContentFolders } from "@/types/contentFolder";
@@ -157,13 +158,13 @@ export default function LoadFromContent({ tool, onLoad, missing }: Props) {
         className="max-w-2xl"
       >
         <div className="flex flex-col gap-3">
-          <textarea
+          <Textarea
             autoFocus
             aria-label="読み込む Markdown"
             value={pasted}
             onChange={(event) => setPasted(event.target.value)}
             placeholder="ここに貼る（Ctrl+V）"
-            className="h-72 w-full resize-y rounded-md border border-border bg-background p-2 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-72 font-mono"
           />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setPasteOpen(false)}>
