@@ -117,22 +117,24 @@ export default function RiskTool() {
                   <Trash2 size={15} />
                 </Button>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-[auto_auto_1fr_1fr] items-end gap-3">
                 <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                   起こりやすさ
                   <Segmented
                     label="起こりやすさ"
                     value={risk.likelihood}
                     options={GRADES}
+                    compact
                     onChange={(likelihood) => change(risk.id, { likelihood })}
                   />
                 </div>
-                <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-                  影響（起きたときの困り具合）
+                <div className="flex flex-col gap-1 text-xs text-muted-foreground" title="起きたときの困り具合">
+                  影響
                   <Segmented
                     label="影響"
                     value={risk.impact}
                     options={GRADES}
+                    compact
                     onChange={(impact) => change(risk.id, { impact })}
                   />
                 </div>
@@ -150,15 +152,13 @@ export default function RiskTool() {
                     ))}
                   </select>
                 </label>
+                <Field label="担当" compact value={risk.owner} onChange={(owner) => change(risk.id, { owner })} />
               </div>
-              <div className="grid grid-cols-[2fr_1fr] gap-2">
-                <Field
-                  label="対策（起こさない・起きても小さくする）"
-                  value={risk.response}
-                  onChange={(response) => change(risk.id, { response })}
-                />
-                <Field label="担当" value={risk.owner} onChange={(owner) => change(risk.id, { owner })} />
-              </div>
+              <Field
+                label="対策（起こさない・起きても小さくする）"
+                value={risk.response}
+                onChange={(response) => change(risk.id, { response })}
+              />
             </div>
           );
         })}
