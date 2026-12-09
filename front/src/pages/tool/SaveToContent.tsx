@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { HttpError } from "@/api/client";
 import { useApp } from "@/app/AppContext";
+import { useCopy } from "@/app/useCopy";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import { errorMessage } from "@/lib/format";
@@ -27,7 +28,7 @@ export default function SaveToContent({ defaultTitle, markdown, disabledReason, 
   const navigate = useNavigate();
   const [title, setTitle] = useState(defaultTitle);
   const [saving, setSaving] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: copyText } = useCopy();
   // 元のページがほかで直されていた（もう一度押すと上書き）
   const [conflict, setConflict] = useState(false);
 
@@ -74,15 +75,7 @@ export default function SaveToContent({ defaultTitle, markdown, disabledReason, 
     }
   };
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(markdown());
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      showMessage("error", "コピーできませんでした");
-    }
-  };
+  const copy = () => void copyText(markdown());
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border p-4">

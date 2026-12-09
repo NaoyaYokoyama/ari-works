@@ -4,6 +4,7 @@ import { twMerge } from "tailwind-merge";
 
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
+import Kbd from "@/components/common/Kbd";
 import Mermaid from "@/components/common/Mermaid";
 import { today } from "@/lib/date";
 import { fillTemplate } from "@/pages/content/contentTemplates";
@@ -217,8 +218,8 @@ export default function LogicTreeTool() {
             行を足す
           </Button>
           <p className="text-xs text-muted-foreground">
-            <kbd>Enter</kbd> で次の行、<kbd>Tab</kbd>・<kbd>Shift+Tab</kbd> で右へ・左へ（子もいっしょに）、
-            <kbd>Alt+↑↓</kbd> で並べ替え、空の行で <kbd>Backspace</kbd> を押すと消えます。{DEPTH_MAX} 段まで
+            <Kbd>Enter</Kbd> で次の行、<Kbd>Tab</Kbd>・<Kbd>Shift+Tab</Kbd> で右へ・左へ（子もいっしょに）、
+            <Kbd>Alt+↑↓</Kbd> で並べ替え、空の行で <Kbd>Backspace</Kbd> を押すと消えます。{DEPTH_MAX} 段まで
           </p>
         </div>
       </section>

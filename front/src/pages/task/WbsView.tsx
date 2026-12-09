@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
+import Kbd from "@/components/common/Kbd";
 import { dateText, parseDate, today, WEEKDAYS } from "@/lib/date";
 import { isHoliday } from "@/lib/holiday";
 import { addSums, daysText, type EstimateSum, estimateText, sumEstimates } from "@/pages/task/estimate";
@@ -334,8 +335,8 @@ export default function WbsView({ tasks, onOpen, onStatus, onMove, onAdd }: Prop
   return (
     <div ref={rootRef} className="flex h-full flex-col">
       <p className="border-b border-border px-6 py-1.5 text-xs text-muted-foreground">
-        行を選んで <Key>Tab</Key>・<Key>Shift+Tab</Key> で段を下げる・上げる、<Key>Alt+↑↓</Key> で並べ替え、
-        <Key>Ctrl+Enter</Key> で子を足す、<Key>Enter</Key> で詳細、<Key>Space</Key> で完了。日付は詳細の開始日と期限、見積は詳細の三点見積もりの期待値（日）です
+        行を選んで <Kbd>Tab</Kbd>・<Kbd>Shift+Tab</Kbd> で段を下げる・上げる、<Kbd>Alt+↑↓</Kbd> で並べ替え、
+        <Kbd>Ctrl+Enter</Kbd> で子を足す、<Kbd>Enter</Kbd> で詳細、<Kbd>Space</Kbd> で完了。日付は詳細の開始日と期限、見積は詳細の三点見積もりの期待値（日）です
         {total.count > 0 && <span className="ml-2 font-medium text-foreground">全体の見積もり: {estimateText(total)}</span>}
       </p>
       <div className="min-h-0 flex-1 overflow-auto">
@@ -557,8 +558,4 @@ function lastRowOfSubtree(rows: Row[], parentId: string) {
     last = index;
   }
   return rows[last].task.taskId;
-}
-
-function Key({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded border border-border bg-muted px-1 font-mono text-[0.6875rem]">{children}</kbd>;
 }

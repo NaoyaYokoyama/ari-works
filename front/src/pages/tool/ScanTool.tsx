@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { createNote, updateNote } from "@/api/note";
 import { scanText } from "@/api/tool";
 import { useApp } from "@/app/AppContext";
+import { useCopy } from "@/app/useCopy";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import Spinner from "@/components/common/Spinner";
@@ -35,7 +36,7 @@ export default function ScanTool() {
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [title, setTitle] = useState(() => fillTemplate("読み取り {{日付}}"));
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: copyText } = useCopy();
   const [saving, setSaving] = useState(false);
 
   const read = async (file: File | Blob, name: string) => {
@@ -85,9 +86,7 @@ export default function ScanTool() {
     if (!text) {
       return;
     }
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    await copyText(text);
   };
 
   // 自分の Note を作って、読み取った文字を本文に入れる
