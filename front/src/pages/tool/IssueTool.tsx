@@ -1,6 +1,7 @@
 import { ArrowDownWideNarrow, Plus, Trash2 } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 
+import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import { today } from "@/lib/date";
 import { fillTemplate } from "@/pages/content/contentTemplates";
@@ -30,7 +31,9 @@ const SELECT =
 // 期限切れは赤くし、「未解決を上に並べる」で動いているものを期限の近い順に上へ
 export default function IssueTool() {
   const now = today();
-  const [issues, setIssues] = useDraft("issue", isIssues, () => [newIssue(newId(), 1, today())]);
+  // 起票した人には、ログインしている人の名前を入れる（直せる）
+  const me = useApp().user?.displayName ?? "";
+  const [issues, setIssues] = useDraft("issue", isIssues, () => [newIssue(newId(), 1, today(), me)]);
   // 読み込んだ元の Wiki・Note（上書きの先。FN1001-BR05）
   const [source, setSource] = useDraft("issue:source", isSourceOrNull, () => null);
   const load = (markdown: string, from: ContentSource | null) => {
@@ -38,7 +41,7 @@ export default function IssueTool() {
     if (!loaded) {
       return null;
     }
-    setIssues(loaded.value.length ? ordered(loaded.value) : [newIssue(newId(), 1, today())]);
+    setIssues(loaded.value.length ? ordered(loaded.value) : [newIssue(newId(), 1, today(), me)]);
     setSource(from);
     return loaded.skipped;
   };
@@ -50,7 +53,7 @@ export default function IssueTool() {
     setIssues((current) => current.map((issue) => (issue.id === id ? { ...issue, ...patch } : issue)));
 
   const add = () => {
-    const issue = newIssue(newId(), nextNo(issues), now);
+    const issue = newIssue(newId(), nextNo(issues), now, me);
     setIssues((current) => [...current, issue]);
     requestAnimationFrame(() => document.getElementById(`issue-${issue.id}`)?.focus());
   };
@@ -77,7 +80,7 @@ export default function IssueTool() {
           <ClearButton
             disabled={issues.length === 0}
             onClear={() => {
-              setIssues([newIssue(newId(), 1, today())]);
+              setIssues([newIssue(newId(), 1, today(), me)]);
               setSource(null);
             }}
           />
@@ -160,9 +163,13 @@ export default function IssueTool() {
               </div>
               <div className="grid grid-cols-[1fr_1fr_2fr] gap-2">
                 <Field label="起票した人" value={issue.raisedBy} onChange={(raisedBy) => change(issue.id, { raisedBy })} />
-                <Field label="担当" value={issue.owner} onChange={(owner) => change(issue.id, { owner })} />
                 <Field
-                  label="対応・結果（決まったこと）"
+                  label="担当（任意）"
+                  value={issue.owner}
+                  onChange={(owner) => change(issue.id, { owner })}
+                />
+                <Field
+                  label="対応・結果"
                   value={issue.result}
                   onChange={(result) => change(issue.id, { result })}
                 />
@@ -172,7 +179,7 @@ export default function IssueTool() {
         })}
         <Button variant="secondary" onClick={add} className="self-start">
           <Plus size={15} />
-          課題を足す
+          課題追加
         </Button>
         <p className="text-xs text-muted-foreground">
           解決のために動くことは、タスクにして追いかけます（Note・Wiki で行を選んで「タスクにする」）

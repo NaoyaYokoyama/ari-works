@@ -46,13 +46,14 @@ export function isOverdue(issue: Pick<Issue, "status" | "due">, today: string) {
   return isActive(issue) && !!issue.due && issue.due < today;
 }
 
-export function newIssue(id: string, no: number, today: string): Issue {
+// raisedBy は起票した人（はじめはログインしている人の名前）
+export function newIssue(id: string, no: number, today: string, raisedBy = ""): Issue {
   return {
     id,
     no,
     content: "",
     raisedOn: today,
-    raisedBy: "",
+    raisedBy,
     owner: "",
     due: "",
     priority: "medium",
