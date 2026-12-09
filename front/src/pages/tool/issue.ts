@@ -1,4 +1,5 @@
-import { findTable, isBlankRow, type Parsed, table } from "@/pages/tool/markdownTable";
+import { labelOf } from "@/lib/options";
+import { findTable, isBlankRow, type Parsed, sectionOf, subsectionsOf, table } from "@/pages/tool/markdownTable";
 
 // 課題管理表（FN1013）。決まっていないこと・困っていることを、担当と期限つきで解決まで追う。
 // 期限切れを目立たせ、まだ解決していないものを上に並べる。Wiki のテンプレート「課題管理表」と同じ表の形。
@@ -34,9 +35,6 @@ export const ISSUE_STATUSES: { value: IssueStatus; label: string }[] = [
   { value: "onHold", label: "保留" },
   { value: "solved", label: "解決" },
 ];
-
-const priorityLabel = (priority: IssuePriority) => ISSUE_PRIORITIES.find((item) => item.value === priority)?.label ?? "";
-const statusLabel = (status: IssueStatus) => ISSUE_STATUSES.find((item) => item.value === status)?.label ?? "";
 
 // まだ動いている（未対応・対応中）
 export const isActive = (issue: Pick<Issue, "status">) => issue.status === "open" || issue.status === "doing";
@@ -83,7 +81,7 @@ export function ordered(issues: Issue[]) {
 
 // 対応・結果は長く・複数行になるので表に入れず、表の下の「## 対応・結果」に課題ごとの見出し（### No 1 課題）で書く
 const HEADER = ["No", "課題", "起票日", "起票した人", "担当", "期限", "優先度", "状態"];
-const RESULTS = "## 対応・結果";
+const RESULTS = "対応・結果";
 export const RESULT_MAX = 5000;
 const OVERDUE = "（期限切れ）";
 
@@ -105,8 +103,8 @@ export function issueMarkdown(issues: Issue[], date: string) {
         issue.raisedBy,
         issue.owner,
         isOverdue(issue, date) ? `**${issue.due}${OVERDUE}**` : issue.due,
-        priorityLabel(issue.priority),
-        statusLabel(issue.status),
+        labelOf(ISSUE_PRIORITIES, issue.priority),
+        labelOf(ISSUE_STATUSES, issue.status),
       ]),
     ),
     "",
@@ -120,7 +118,7 @@ function resultSection(list: Issue[]) {
     return [];
   }
   return [
-    RESULTS,
+    `## ${RESULTS}`,
     "",
     // 見出しは 1 行なので、課題の改行は空白にする
     ...written.flatMap((issue) => [`### No ${formatNo(issue.no)} ${issue.content.replace(/\s+/g, " ").trim()}`, "", issue.result.trim(), ""]),
@@ -130,32 +128,12 @@ function resultSection(list: Issue[]) {
 // 「## 対応・結果」の下の「### No 1 …」ごとの文（No → 文）
 function readResults(markdown: string) {
   const results = new Map<number, string>();
-  const lines = markdown.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.trim() === RESULTS);
-  if (start === -1) {
-    return results;
-  }
-  let no: number | null = null;
-  let body: string[] = [];
-  const flush = () => {
-    if (no !== null) {
-      results.set(no, body.join("\n").trim());
-    }
-  };
-  for (const line of lines.slice(start + 1)) {
-    if (/^#{1,2}\s/.test(line.trim())) {
-      break;
-    }
-    const heading = /^###\s+No\s*(\d+)/.exec(line.trim());
-    if (heading) {
-      flush();
-      no = Number(heading[1]);
-      body = [];
-    } else if (no !== null) {
-      body.push(line);
+  for (const { heading, body } of subsectionsOf(sectionOf(markdown, RESULTS) ?? "")) {
+    const no = /^No\s*(\d+)/.exec(heading);
+    if (no) {
+      results.set(Number(no[1]), body);
     }
   }
-  flush();
   return results;
 }
 

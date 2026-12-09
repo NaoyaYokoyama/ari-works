@@ -81,7 +81,7 @@ export const TOOLS = [
     id: "decision",
     label: "意思決定の表",
     icon: Scale,
-    description: "選択肢と評価軸の表に重みと点を入れ、合計で比べます。選んだものと理由を書いて Wiki・Note に残し、あとで説明できるようにします",
+    description: "選択肢と評価軸の表に重みと点を入れ、合計で比べます。選択肢ごとのメモと選んだものを書いて Wiki・Note に残し、あとで説明できるようにします",
   },
   {
     id: "chime",

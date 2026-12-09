@@ -1,4 +1,4 @@
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { twMerge } from "tailwind-merge";
@@ -7,7 +7,93 @@ import Button from "@/components/common/Button";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { useToolActions } from "@/pages/tool/toolActions";
 
-// ステークホルダー分析・リスク管理表で使う小さな部品
+// 表を作る道具（FN1010〜FN1014）で使う小さな部品
+
+// 選ぶ欄・日付・小さい入力欄の見た目（Field・ボタンと同じ高さ）
+export const CONTROL =
+  "h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30";
+
+// 上に小さい見出しを付ける（Segmented など、label で包めないもの）
+export function Labeled({
+  label,
+  title,
+  className,
+  children,
+}: {
+  label: React.ReactNode;
+  // マウスを乗せたときの説明
+  title?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={twMerge("flex flex-col gap-1 text-xs text-muted-foreground", className)} title={title}>
+      {label}
+      {children}
+    </div>
+  );
+}
+
+// 見出し付きの選ぶ欄
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: React.ReactNode;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+      {label}
+      <select value={value} onChange={(event) => onChange(event.target.value as T)} className={CONTROL}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+// 行・列を消すボタン（small は表の中の小さいもの）
+export function RemoveButton({
+  label,
+  title,
+  onClick,
+  disabled = false,
+  small = false,
+  className,
+}: {
+  // 読み上げる名前（例: 2 番のリスクを消す）
+  label: string;
+  title: string;
+  onClick: () => void;
+  disabled?: boolean;
+  small?: boolean;
+  className?: string;
+}) {
+  return small ? (
+    <button
+      type="button"
+      aria-label={label}
+      title={title}
+      disabled={disabled}
+      onClick={onClick}
+      className={twMerge("shrink-0 rounded p-1 text-muted-foreground hover:bg-accent disabled:opacity-30", className)}
+    >
+      <Trash2 size={13} />
+    </button>
+  ) : (
+    <Button variant="ghost" size="sm" aria-label={label} title={title} disabled={disabled} onClick={onClick} className={className}>
+      <Trash2 size={15} />
+    </Button>
+  );
+}
 
 // いくつかから 1 つを選ぶボタンの並び
 export function Segmented<T extends string | number>({
@@ -19,7 +105,7 @@ export function Segmented<T extends string | number>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
   // 小さいボタン（横に詰めて並べるとき）
   compact?: boolean;
@@ -86,7 +172,6 @@ export function Field({
   );
 }
 
-// すべて消す（押し間違えないように 2 回押す）
 // 初期化（書いたものを消してはじめからにする）。見出しの右（図だけを別の窓で開く の横）に置き、押したら確かめる
 export function ClearButton({ onClear, disabled }: { onClear: () => void; disabled: boolean }) {
   const [asking, setAsking] = useState(false);

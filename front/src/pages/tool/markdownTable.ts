@@ -1,4 +1,32 @@
-// 道具が Note・Wiki に残す Markdown の表（FN1010・FN1011）。DOM に頼らないので node でも試せる
+// 道具が Note・Wiki に残す Markdown の表と見出し（FN1010〜FN1014）。DOM に頼らないので node でも試せる
+
+// 「## name」の下の文（次の # か ## の見出しまで。中の ### は含める）。見出しが無ければ null
+export function sectionOf(markdown: string, name: string): string | null {
+  const lines = markdown.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === `## ${name}`);
+  if (start === -1) {
+    return null;
+  }
+  const end = lines.findIndex((line, index) => index > start && /^#{1,2}\s/.test(line.trim()));
+  return lines
+    .slice(start + 1, end === -1 ? undefined : end)
+    .join("\n")
+    .trim();
+}
+
+// 文を「### 見出し」ごとに分ける（最初の ### より前は読まない）
+export function subsectionsOf(text: string): { heading: string; body: string }[] {
+  const result: { heading: string; body: string[] }[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const heading = /^###\s+(.*)$/.exec(line.trim());
+    if (heading) {
+      result.push({ heading: heading[1].trim(), body: [] });
+    } else {
+      result.at(-1)?.body.push(line);
+    }
+  }
+  return result.map(({ heading, body }) => ({ heading, body: body.join("\n").trim() }));
+}
 
 // 表のセルに入れる文字（| と改行で表が崩れないように）
 export function cell(text: string) {

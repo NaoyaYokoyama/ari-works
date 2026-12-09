@@ -13,6 +13,8 @@ export const TREE_KINDS: { value: TreeKind; label: string; hint: string; descrip
 ];
 
 // 問いの下の行。depth は 1 から（1 が問いのすぐ右）
+export const kindOf = (kind: TreeKind) => TREE_KINDS.find((item) => item.value === kind) ?? TREE_KINDS[0];
+
 export type TreeLine = { id: string; text: string; depth: number };
 
 export type LogicTree = { kind: TreeKind; question: string; lines: TreeLine[] };
@@ -68,7 +70,7 @@ export function treeMermaid(tree: LogicTree) {
 }
 
 export function treeMarkdown(tree: LogicTree, date: string) {
-  const kind = TREE_KINDS.find((item) => item.value === tree.kind) ?? TREE_KINDS[0];
+  const kind = kindOf(tree.kind);
   const written = tree.lines.filter((line) => line.text.trim());
   return [
     `- 作った日: ${date}`,

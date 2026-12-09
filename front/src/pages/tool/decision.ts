@@ -1,4 +1,4 @@
-import { findTable, isBlankRow, type Parsed, table } from "@/pages/tool/markdownTable";
+import { findTable, isBlankRow, type Parsed, sectionOf, subsectionsOf, table } from "@/pages/tool/markdownTable";
 
 // 意思決定の表（FN1014）。選択肢（列）と評価軸（行）の表に、軸ごとの重み（1〜5）と点（1〜5）を入れ、
 // 重み × 点の合計で比べる。選んだものと理由を書いて Wiki・Note に残す。DOM に頼らないので node でも試せる
@@ -103,35 +103,6 @@ export function decisionMarkdown(decision: Decision, date: string) {
   ].join("\n");
 }
 
-// 見出し（## name）の下の文（次の ## 見出しまで）
-function section(markdown: string, name: string) {
-  const lines = markdown.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.trim() === `## ${name}`);
-  if (start === -1) {
-    return "";
-  }
-  // 中の ### （選択肢のメモ）は含める
-  const end = lines.findIndex((line, index) => index > start && /^#{1,2}\s/.test(line.trim()));
-  return lines
-    .slice(start + 1, end === -1 ? undefined : end)
-    .join("\n")
-    .trim();
-}
-
-// 「### name」の下の文（次の ### まで）
-function subsection(text: string, name: string) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.trim() === `### ${name}`);
-  if (start === -1) {
-    return "";
-  }
-  const end = lines.findIndex((line, index) => index > start && /^###\s/.test(line.trim()));
-  return lines
-    .slice(start + 1, end === -1 ? undefined : end)
-    .join("\n")
-    .trim();
-}
-
 // 1〜5 の数（読めなければ null）
 function pointOf(text: string | undefined) {
   const value = Number((text ?? "").trim());
@@ -154,10 +125,10 @@ export function parseDecision(markdown: string, newId: () => string): Parsed<Dec
         .split("|")
         .map((text) => text.trim())
         .filter(Boolean);
-  const memoText = section(markdown, MEMOS);
+  const memos = subsectionsOf(sectionOf(markdown, MEMOS) ?? "");
   const options = names
     .filter((name) => name !== "評価軸" && name !== "重み" && name !== NOTE)
-    .map((name) => ({ id: newId(), name, memo: subsection(memoText, name) }));
+    .map((name) => ({ id: newId(), name, memo: memos.find((memo) => memo.heading === name)?.body ?? "" }));
   let skipped = 0;
   const criteria: Criterion[] = [];
   for (const row of rows) {
@@ -190,13 +161,13 @@ export function parseDecision(markdown: string, newId: () => string): Parsed<Dec
     ?.trim()
     .slice(QUESTION.trim().length)
     .trim();
-  const chosenName = section(markdown, "選んだもの").split(/\r?\n/)[0]?.trim() ?? "";
+  const chosenName = (sectionOf(markdown, "選んだもの") ?? "").split(/\r?\n/)[0]?.trim() ?? "";
   const chosen = options.find((option) => option.name === chosenName);
   if (chosenName && !chosen) {
     skipped += 1;
   }
   // 前の版の「選んだ理由」は、選んだもののメモに移す（選んだものが無ければ捨てずに 1 つ目へ）
-  const reason = section(markdown, "選んだ理由");
+  const reason = sectionOf(markdown, "選んだ理由") ?? "";
   const target = chosen ?? options[0];
   if (reason && target) {
     target.memo = [target.memo, reason].filter(Boolean).join("\n\n");

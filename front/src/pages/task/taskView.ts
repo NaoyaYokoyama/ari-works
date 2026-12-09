@@ -1,5 +1,6 @@
 import { type AriLink, parseAriLink } from "@/lib/ariLink";
 import { dateText, today } from "@/lib/date";
+import { labelOf } from "@/lib/options";
 import type { Task, TaskPriority, TaskRepeat, TaskStatus } from "@/types/task";
 
 // 表示に使う名前・色・並べ方（FN0602）
@@ -25,7 +26,7 @@ export const REPEATS: { value: TaskRepeat; label: string }[] = [
 ];
 
 export function repeatLabel(value: TaskRepeat) {
-  return REPEATS.find((item) => item.value === value)?.label ?? "";
+  return labelOf(REPEATS, value);
 }
 
 export function priorityOf(value: TaskPriority) {

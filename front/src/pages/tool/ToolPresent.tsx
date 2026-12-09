@@ -4,14 +4,15 @@ import { twMerge } from "tailwind-merge";
 import { usePageTitle } from "@/app/tabs";
 import Mermaid from "@/components/common/Mermaid";
 import { today } from "@/lib/date";
-import { bestOf, type Decision, isDecision, namedCriteria, namedOptions, totalOf } from "@/pages/tool/decision";
-import { formatNo, isActive, isIssues, isOverdue, type Issue, ISSUE_STATUSES, ordered } from "@/pages/tool/issue";
-import { isLogicTree, type LogicTree, treeMermaid } from "@/pages/tool/logicTree";
-import { byWeight, isRisks, type Risk, scoreOf, SEVERITY_COLORS, SEVERITY_LABEL, severityOf } from "@/pages/tool/risk";
-import { isStakeholders, namedOnly, type Stakeholder } from "@/pages/tool/stakeholder";
+import { labelOf } from "@/lib/options";
+import { bestOf, isDecision, namedCriteria, namedOptions, totalOf } from "@/pages/tool/decision";
+import { formatNo, isActive, isIssues, isOverdue, ISSUE_STATUSES, ordered } from "@/pages/tool/issue";
+import { isLogicTree, treeMermaid } from "@/pages/tool/logicTree";
+import { byWeight, isRisks, scoreOf, SEVERITY_COLORS, SEVERITY_LABEL, severityOf } from "@/pages/tool/risk";
+import { isStakeholders, namedOnly } from "@/pages/tool/stakeholder";
 import { RiskHeatMap, StakeholderGrid } from "@/pages/tool/ToolDiagrams";
 import { PRESENTABLE, type Presentable, TOOLS } from "@/pages/tool/toolList";
-import { useDraftView } from "@/pages/tool/useDraft";
+import { DRAFT_KEYS, useDraftView } from "@/pages/tool/useDraft";
 
 
 const VIEWS: Record<Presentable, () => React.JSX.Element> = {
@@ -51,10 +52,8 @@ function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
   );
 }
 
-const empty = () => [];
-
 function StakeholderView() {
-  const people = useDraftView<Stakeholder[]>("stakeholder", isStakeholders, empty);
+  const people = useDraftView(DRAFT_KEYS.stakeholder, isStakeholders) ?? [];
   return (
     <>
       <Title>関わる人</Title>
@@ -64,11 +63,7 @@ function StakeholderView() {
 }
 
 function LogicTreeView() {
-  const tree = useDraftView<LogicTree | null>(
-    "logic-tree",
-    (value): value is LogicTree | null => value === null || isLogicTree(value),
-    () => null,
-  );
+  const tree = useDraftView(DRAFT_KEYS.logicTree, isLogicTree);
   if (!tree || (!tree.question.trim() && !tree.lines.some((line) => line.text.trim()))) {
     return <p className="text-lg text-muted-foreground">問いと、分けたものを書くと図になります</p>;
   }
@@ -84,7 +79,7 @@ function LogicTreeView() {
 }
 
 function RiskView() {
-  const risks = useDraftView<Risk[]>("risk", isRisks, empty);
+  const risks = useDraftView(DRAFT_KEYS.risk, isRisks) ?? [];
   const written = risks.filter((risk) => risk.content.trim());
   const numberOf = (id: string) => risks.findIndex((risk) => risk.id === id) + 1;
   return (
@@ -117,10 +112,9 @@ function RiskView() {
 }
 
 function IssueView() {
-  const issues = useDraftView<Issue[]>("issue", isIssues, empty);
+  const issues = useDraftView(DRAFT_KEYS.issue, isIssues) ?? [];
   const now = today();
   const list = ordered(issues.filter((issue) => issue.content.trim()));
-  const status = (issue: Issue) => ISSUE_STATUSES.find((item) => item.value === issue.status)?.label ?? "";
   return (
     <>
       <Title sub={`まだ動いているもの ${list.filter(isActive).length} 件`}>課題</Title>
@@ -153,7 +147,7 @@ function IssueView() {
                   {issue.due}
                   {late && "（期限切れ）"}
                 </td>
-                <td className="py-2 whitespace-nowrap">{status(issue)}</td>
+                <td className="py-2 whitespace-nowrap">{labelOf(ISSUE_STATUSES, issue.status)}</td>
               </tr>
             );
           })}
@@ -164,11 +158,7 @@ function IssueView() {
 }
 
 function DecisionView() {
-  const decision = useDraftView<Decision | null>(
-    "decision",
-    (value): value is Decision | null => value === null || isDecision(value),
-    () => null,
-  );
+  const decision = useDraftView(DRAFT_KEYS.decision, isDecision);
   if (!decision) {
     return <p className="text-lg text-muted-foreground">選択肢と評価軸を書くと表になります</p>;
   }

@@ -6,6 +6,7 @@ import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
 import { dateText, today } from "@/lib/date";
 import { isHoliday } from "@/lib/holiday";
+import { labelOf } from "@/lib/options";
 import { priorityOf, STATUSES } from "@/pages/task/taskView";
 import type { Task } from "@/types/task";
 
@@ -329,7 +330,7 @@ export default function CalendarView({ tasks, hideDone, onHideDoneChange, onOpen
                       const done = task.status === "done";
                       const overdue = !done && segment.span.end < todayText;
                       const priority = priorityOf(task.priority);
-                      const status = STATUSES.find((item) => item.value === task.status)?.label;
+                      const status = labelOf(STATUSES, task.status);
                       const range =
                         segment.span.start === segment.span.end
                           ? shortDate(segment.span.end)

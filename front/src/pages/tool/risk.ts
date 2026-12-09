@@ -1,3 +1,4 @@
+import { labelOf } from "@/lib/options";
 import { findTable, isBlankRow, type Parsed, table } from "@/pages/tool/markdownTable";
 
 // リスク管理表（FN1011）。リスクごとに起こりやすさ・影響（各 3 段階）・対策・担当・状態を持ち、
@@ -28,14 +29,6 @@ export const RISK_STATUSES: { value: RiskStatus; label: string }[] = [
   { value: "closed", label: "済み" },
   { value: "occurred", label: "起きた" },
 ];
-
-export function gradeLabel(grade: Grade) {
-  return GRADES.find((item) => item.value === grade)?.label ?? "";
-}
-
-export function statusLabel(status: RiskStatus) {
-  return RISK_STATUSES.find((item) => item.value === status)?.label ?? "";
-}
 
 export function scoreOf(risk: Pick<Risk, "likelihood" | "impact">) {
   return risk.likelihood * risk.impact;
@@ -83,11 +76,11 @@ export function riskMarkdown(risks: Risk[], date: string) {
         return [
           severityOf(score) === "high" ? `**${label}**` : label,
           risk.content,
-          gradeLabel(risk.likelihood),
-          gradeLabel(risk.impact),
+          labelOf(GRADES, risk.likelihood),
+          labelOf(GRADES, risk.impact),
           risk.response,
           risk.owner,
-          statusLabel(risk.status),
+          labelOf(RISK_STATUSES, risk.status),
         ];
       }),
     ),

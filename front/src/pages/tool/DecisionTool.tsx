@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 
 import Button from "@/components/common/Button";
@@ -10,6 +10,7 @@ import {
   type Criterion,
   type Decision,
   decisionMarkdown,
+  type DecisionOption,
   isDecision,
   namedCriteria,
   namedOptions,
@@ -19,40 +20,39 @@ import {
   POINTS,
   totalOf,
 } from "@/pages/tool/decision";
-import LoadFromContent, { type ContentSource, isContentSource } from "@/pages/tool/LoadFromContent";
+import { patchById } from "@/pages/tool/listEditor";
+import LoadFromContent from "@/pages/tool/LoadFromContent";
 import SaveToContent from "@/pages/tool/SaveToContent";
-import { ClearButton, Field } from "@/pages/tool/ToolParts";
-import { newId, useDraft } from "@/pages/tool/useDraft";
+import { ClearButton, CONTROL, Field, RemoveButton } from "@/pages/tool/ToolParts";
+import { newId } from "@/pages/tool/useDraft";
+import { useToolDocument } from "@/pages/tool/useToolDocument";
 
-const INPUT =
-  "h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20";
+const INPUT = twMerge(CONTROL, "w-full min-w-0");
 
-// 意思決定の表（FN1014）。選択肢と評価軸の表に重みと点を入れ、合計で比べて、選んだものと理由を Wiki・Note に残す
+// 意思決定の表（FN1014）。選択肢と評価軸の表に重みと点を入れ、合計で比べて、選択肢ごとのメモと選んだものを Wiki・Note に残す
 export default function DecisionTool() {
-  const [decision, setDecision] = useDraft("decision", isDecision, () => newDecision(newId));
-  // 読み込んだ元の Wiki・Note（上書きの先。FN1001-BR05）
-  const [source, setSource] = useDraft("decision:source", isSourceOrNull, () => null);
-  const load = (markdown: string, from: ContentSource | null) => {
-    const loaded = parseDecision(markdown, newId);
-    if (!loaded) {
-      return null;
-    }
-    const value = loaded.value;
-    setDecision({
+  const doc = useToolDocument({
+    tool: "decision",
+    isValid: isDecision,
+    initial: () => newDecision(newId),
+    parse: parseDecision,
+    fill: (value) => ({
       ...value,
       options: value.options.length ? value.options : newDecision(newId).options,
       criteria: value.criteria.length ? value.criteria : newDecision(newId).criteria,
-    });
-    setSource(from);
-    return loaded.skipped;
-  };
+    }),
+  });
+  const decision = doc.value;
+  const setDecision = doc.setValue;
 
   const update = (patch: Partial<Decision>) => setDecision((current) => ({ ...current, ...patch }));
   const changeCriterion = (id: string, patch: Partial<Criterion>) =>
     setDecision((current) => ({
       ...current,
-      criteria: current.criteria.map((criterion) => (criterion.id === id ? { ...criterion, ...patch } : criterion)),
+      criteria: patchById(current.criteria, id, patch),
     }));
+  const changeOption = (id: string, patch: Partial<DecisionOption>) =>
+    setDecision((current) => ({ ...current, options: patchById(current.options, id, patch) }));
   const setScore = (criterion: Criterion, optionId: string, text: string) => {
     const scores = { ...criterion.scores };
     if (text) {
@@ -77,14 +77,8 @@ export default function DecisionTool() {
             onChange={(question) => update({ question })}
           />
         </div>
-        <LoadFromContent tool="decision" onLoad={load} missing="比べる表（評価軸・重みの列）" />
-        <ClearButton
-          disabled={false}
-          onClear={() => {
-            setDecision(newDecision(newId));
-            setSource(null);
-          }}
-        />
+        <LoadFromContent tool="decision" onLoad={doc.load} missing="比べる表（評価軸・重みの列）" />
+        <ClearButton disabled={false} onClear={doc.clear} />
       </div>
 
       <section aria-label="比べる表" className="flex flex-col gap-2">
@@ -104,18 +98,12 @@ export default function DecisionTool() {
                         value={option.name}
                         maxLength={40}
                         placeholder={`選択肢 ${index + 1}`}
-                        onChange={(event) =>
-                          update({
-                            options: decision.options.map((item) =>
-                              item.id === option.id ? { ...item, name: event.target.value } : item,
-                            ),
-                          })
-                        }
+                        onChange={(event) => changeOption(option.id, { name: event.target.value })}
                         className={twMerge(INPUT, "font-semibold")}
                       />
-                      <button
-                        type="button"
-                        aria-label={`選択肢 ${index + 1} を消す`}
+                      <RemoveButton
+                        small
+                        label={`選択肢 ${index + 1} を消す`}
                         title="この選択肢を消す"
                         disabled={decision.options.length <= 2}
                         onClick={() =>
@@ -124,10 +112,7 @@ export default function DecisionTool() {
                             chosen: decision.chosen === option.id ? "" : decision.chosen,
                           })
                         }
-                        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent disabled:opacity-30"
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                      />
                     </div>
                   </th>
                 ))}
@@ -158,18 +143,13 @@ export default function DecisionTool() {
                         onChange={(event) => changeCriterion(criterion.id, { name: event.target.value })}
                         className={INPUT}
                       />
-                      <button
-                        type="button"
-                        aria-label={`評価軸 ${index + 1} を消す`}
+                      <RemoveButton
+                        small
+                        label={`評価軸 ${index + 1} を消す`}
                         title="この評価軸を消す"
                         disabled={decision.criteria.length <= 1}
-                        onClick={() =>
-                          update({ criteria: decision.criteria.filter((item) => item.id !== criterion.id) })
-                        }
-                        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent disabled:opacity-30"
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                        onClick={() => update({ criteria: decision.criteria.filter((item) => item.id !== criterion.id) })}
+                      />
                     </div>
                     <input
                       aria-label={`${criterion.name || `評価軸 ${index + 1}`} の測り方`}
@@ -244,9 +224,7 @@ export default function DecisionTool() {
               placeholder="良い点・気になる点・選ばなかったときの理由など"
               maxLength={2000}
               multiline
-              onChange={(memo) =>
-                update({ options: decision.options.map((item) => (item.id === option.id ? { ...item, memo } : item)) })
-              }
+              onChange={(memo) => changeOption(option.id, { memo })}
             />
           ))}
         </section>
@@ -273,8 +251,8 @@ export default function DecisionTool() {
       <SaveToContent
         defaultTitle={fillTemplate("意思決定 {{日付}}")}
         markdown={() => decisionMarkdown(decision, today())}
-        source={source}
-        onSaved={setSource}
+        source={doc.source}
+        onSaved={doc.setSource}
         disabledReason={ready ? "" : "選択肢を 2 つ・評価軸を 1 つ以上書くと残せます"}
       />
     </div>
@@ -303,8 +281,4 @@ function PointSelect({
       ))}
     </select>
   );
-}
-
-function isSourceOrNull(value: unknown): value is ContentSource | null {
-  return value === null || isContentSource(value);
 }

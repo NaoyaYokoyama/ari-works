@@ -1,9 +1,10 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import Button from "@/components/common/Button";
 import { today } from "@/lib/date";
 import { fillTemplate } from "@/pages/content/contentTemplates";
-import LoadFromContent, { type ContentSource, isContentSource } from "@/pages/tool/LoadFromContent";
+import { listEditor } from "@/pages/tool/listEditor";
+import LoadFromContent from "@/pages/tool/LoadFromContent";
 import SaveToContent from "@/pages/tool/SaveToContent";
 import {
   isStakeholders,
@@ -12,12 +13,12 @@ import {
   newStakeholder,
   parseStakeholders,
   quadrantOf,
-  type Stakeholder,
   stakeholderMarkdown,
 } from "@/pages/tool/stakeholder";
 import { StakeholderGrid } from "@/pages/tool/ToolDiagrams";
-import { ClearButton, Field, Segmented } from "@/pages/tool/ToolParts";
-import { newId, useDraft } from "@/pages/tool/useDraft";
+import { ClearButton, Field, Labeled, RemoveButton, Segmented } from "@/pages/tool/ToolParts";
+import { newId } from "@/pages/tool/useDraft";
+import { useToolDocument } from "@/pages/tool/useToolDocument";
 
 const INVOLVEMENTS: { value: Level; label: string }[] = [
   { value: "high", label: "深い" },
@@ -29,47 +30,29 @@ const IMPACTS: { value: Level; label: string }[] = [
   { value: "low", label: "小さい" },
 ];
 
-// 表の並び（上が影響の大きい人、右が関わりの深い人）
 // ステークホルダー分析（FN1010）。関わる人を関わりの深さと影響の表に置き、人ごとの期待・気にしていることを書いて Wiki・Note に残す
 export default function StakeholderTool() {
-  const [people, setPeople] = useDraft("stakeholder", isStakeholders, () => [newStakeholder(newId())]);
-  // 読み込んだ元の Wiki・Note（上書きの先。FN1001-BR05）
-  const [source, setSource] = useDraft("stakeholder:source", isSourceOrNull, () => null);
-  const load = (markdown: string, from: ContentSource | null) => {
-    const loaded = parseStakeholders(markdown, newId);
-    if (!loaded) {
-      return null;
-    }
-    setPeople(loaded.value.length ? loaded.value : [newStakeholder(newId())]);
-    setSource(from);
-    return loaded.skipped;
-  };
+  const doc = useToolDocument({
+    tool: "stakeholder",
+    isValid: isStakeholders,
+    initial: () => [newStakeholder(newId())],
+    parse: parseStakeholders,
+    fill: (people) => (people.length ? people : [newStakeholder(newId())]),
+  });
+  const people = doc.value;
+  const rows = listEditor(doc.setValue, "stakeholder");
   const named = namedOnly(people);
-
-  const change = (id: string, patch: Partial<Stakeholder>) =>
-    setPeople((current) => current.map((person) => (person.id === id ? { ...person, ...patch } : person)));
-
-  const add = () => {
-    const person = newStakeholder(newId());
-    setPeople((current) => [...current, person]);
-    requestAnimationFrame(() => document.getElementById(`stakeholder-${person.id}`)?.focus());
-  };
-
-  const focus = (id: string) => document.getElementById(`stakeholder-${id}`)?.focus();
 
   return (
     <div className="flex flex-col gap-6">
-      <StakeholderGrid people={named} onPick={focus} />
+      <StakeholderGrid people={named} onPick={rows.focus} />
 
       <section aria-label="関わる人" className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">関わる人（{named.length} 人）</h2>
           <span className="ml-auto" />
-          <LoadFromContent tool="stakeholder" onLoad={load} missing="「関わる人」の表" />
-          <ClearButton disabled={people.length === 0} onClear={() => {
-              setPeople([newStakeholder(newId())]);
-              setSource(null);
-            }} />
+          <LoadFromContent tool="stakeholder" onLoad={doc.load} missing="「関わる人」の表" />
+          <ClearButton disabled={people.length === 0} onClear={doc.clear} />
         </div>
         {people.map((person, index) => (
           <div key={person.id} className="flex flex-col gap-3 rounded-lg border border-border p-4">
@@ -77,54 +60,45 @@ export default function StakeholderTool() {
               <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
                 <Field
                   label={`人・部署 ${index + 1}`}
-                  inputId={`stakeholder-${person.id}`}
+                  inputId={rows.inputId(person.id)}
                   value={person.name}
                   placeholder="例: 営業部の山田さん"
-                  onChange={(name) => change(person.id, { name })}
+                  onChange={(name) => rows.change(person.id, { name })}
                 />
                 <Field
                   label="役割"
                   value={person.role}
                   placeholder="例: 予算を決める・画面を使う"
-                  onChange={(role) => change(person.id, { role })}
+                  onChange={(role) => rows.change(person.id, { role })}
                 />
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`${person.name || `${index + 1} 人目`}を消す`}
+              <RemoveButton
+                label={`${person.name || `${index + 1} 人目`}を消す`}
                 title="この人を消す"
-                onClick={() => setPeople((current) => current.filter((item) => item.id !== person.id))}
+                onClick={() => rows.remove(person.id)}
                 className="mt-5"
-              >
-                <Trash2 size={15} />
-              </Button>
+              />
             </div>
             <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
-              <div
-                className="flex flex-col gap-1 text-xs text-muted-foreground"
+              <Labeled
+                label="関わりの深さ"
                 title="この仕事で動いてもらうこと・この人の仕事が変わることがどれだけあるか"
               >
-                関わりの深さ
                 <Segmented
                   label="関わり"
                   value={person.involvement}
                   options={INVOLVEMENTS}
-                  onChange={(involvement) => change(person.id, { involvement })}
+                  onChange={(involvement) => rows.change(person.id, { involvement })}
                 />
-              </div>
-              <div
-                className="flex flex-col gap-1 text-xs text-muted-foreground"
-                title="この人の判断・動きで、この仕事がどれだけ変わるか"
-              >
-                影響の大きさ
+              </Labeled>
+              <Labeled label="影響の大きさ" title="この人の判断・動きで、この仕事がどれだけ変わるか">
                 <Segmented
                   label="影響"
                   value={person.impact}
                   options={IMPACTS}
-                  onChange={(impact) => change(person.id, { impact })}
+                  onChange={(impact) => rows.change(person.id, { impact })}
                 />
-              </div>
+              </Labeled>
               <span
                 className="rounded-md bg-muted px-2 py-1.5 text-xs font-medium"
                 title={quadrantOf(person).hint}
@@ -136,33 +110,29 @@ export default function StakeholderTool() {
               <Field
                 label="期待していること"
                 value={person.expectation}
-                onChange={(expectation) => change(person.id, { expectation })}
+                onChange={(expectation) => rows.change(person.id, { expectation })}
               />
               <Field
                 label="気にしていること"
                 value={person.concern}
-                onChange={(concern) => change(person.id, { concern })}
+                onChange={(concern) => rows.change(person.id, { concern })}
               />
             </div>
           </div>
         ))}
-        <Button variant="secondary" onClick={add} className="self-start">
+        <Button variant="secondary" onClick={() => rows.append(newStakeholder(newId()))} className="self-start">
           <Plus size={15} />
-          人を足す
+          追加
         </Button>
       </section>
 
       <SaveToContent
         defaultTitle={fillTemplate("ステークホルダー分析 {{日付}}")}
         markdown={() => stakeholderMarkdown(people, today())}
-        source={source}
-        onSaved={setSource}
+        source={doc.source}
+        onSaved={doc.setSource}
         disabledReason={named.length === 0 ? "人・部署を 1 人以上入れると残せます" : ""}
       />
     </div>
   );
-}
-
-function isSourceOrNull(value: unknown): value is ContentSource | null {
-  return value === null || isContentSource(value);
 }

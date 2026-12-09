@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 
 import { readStorageJson, writeStorageJson } from "@/lib/storage";
+import type { Presentable } from "@/pages/tool/toolList";
+
+// 表を作る道具の下書きの名前（書く画面と図だけの窓で同じものを使う。変えると前の下書きが読めなくなる）
+export const DRAFT_KEYS: Record<Presentable, string> = {
+  stakeholder: "stakeholder",
+  logicTree: "logic-tree",
+  risk: "risk",
+  issue: "issue",
+  decision: "decision",
+};
 
 // 道具で書きかけのもの（FN1010〜FN1014）を、この PC に残す（ほかの画面へ移っても消えないように）。
 // 本当に残すのは Note・Wiki（FN1001-BR03）。個人の設定には入れない
@@ -18,15 +28,14 @@ export function useDraft<T>(key: string, isValid: (value: unknown) => value is T
   return [value, setValue] as const;
 }
 
-// 図だけを出す窓（ToolPresent.tsx）が使う。書きかけを読むだけで、書き込まない。
+// 図だけを出す窓（ToolPresent.tsx）が使う。書きかけを読むだけで、書き込まない（まだ無ければ null）。
 // 書いている窓が変えるたびに知らせを受けて描き直す
-export function useDraftView<T>(key: string, isValid: (value: unknown) => value is T, initial: () => T) {
+export function useDraftView<T>(key: string, isValid: (value: unknown) => value is T): T | null {
   const storageKey = `tool-draft:${key}`;
-  const read = () => {
+  const [value, setValue] = useState<T | null>(() => {
     const saved = readStorageJson(storageKey);
-    return isValid(saved) ? saved : initial();
-  };
-  const [value, setValue] = useState<T>(read);
+    return isValid(saved) ? saved : null;
+  });
   useEffect(() => {
     const current = draftChannel();
     const handle = (event: MessageEvent) => {

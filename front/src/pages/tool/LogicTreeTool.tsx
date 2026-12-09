@@ -1,15 +1,17 @@
 import { Plus } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
+import { twMerge } from "tailwind-merge";
 
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import Mermaid from "@/components/common/Mermaid";
 import { today } from "@/lib/date";
 import { fillTemplate } from "@/pages/content/contentTemplates";
-import LoadFromContent, { type ContentSource, isContentSource } from "@/pages/tool/LoadFromContent";
+import LoadFromContent from "@/pages/tool/LoadFromContent";
 import {
   DEPTH_MAX,
   isLogicTree,
+  kindOf,
   type LogicTree,
   normalizeDepths,
   parseTree,
@@ -19,18 +21,26 @@ import {
   treeMermaid,
 } from "@/pages/tool/logicTree";
 import SaveToContent from "@/pages/tool/SaveToContent";
-import { ClearButton, Segmented } from "@/pages/tool/ToolParts";
-import { newId, useDraft } from "@/pages/tool/useDraft";
+import { ClearButton, CONTROL, Labeled, Segmented } from "@/pages/tool/ToolParts";
+import { newId } from "@/pages/tool/useDraft";
+import { useToolDocument } from "@/pages/tool/useToolDocument";
 
 const emptyTree = (): LogicTree => ({ kind: "why", question: "", lines: [{ id: newId(), text: "", depth: 1 }] });
 
 // ロジックツリー（FN1012）。問いを左に置き、箇条書きと同じキー（Enter・Tab・Shift+Tab）で右へ分けて書く。
 // 図は mermaid で描き、Wiki・Note に残す（読み込み直して続きを書ける）
 export default function LogicTreeTool() {
-  const [tree, setTree] = useDraft("logic-tree", isLogicTree, emptyTree);
-  const [source, setSource] = useDraft("logic-tree:source", isSourceOrNull, () => null);
+  const doc = useToolDocument({
+    tool: "logicTree",
+    isValid: isLogicTree,
+    initial: emptyTree,
+    parse: parseTree,
+    fill: (tree) => (tree.lines.length ? tree : { ...tree, lines: emptyTree().lines }),
+  });
+  const tree = doc.value;
+  const setTree = doc.setValue;
   const listRef = useRef<HTMLOListElement>(null);
-  const kind = TREE_KINDS.find((item) => item.value === tree.kind) ?? TREE_KINDS[0];
+  const kind = kindOf(tree.kind);
   const written = tree.lines.filter((line) => line.text.trim());
 
   // 描いた直後に移る行（速く打っても、次のキーが移った先の行に届くように描く前に決める）
@@ -144,38 +154,22 @@ export default function LogicTreeTool() {
     }
   };
 
-  const load = (markdown: string, from: ContentSource | null) => {
-    const loaded = parseTree(markdown, newId);
-    if (!loaded) {
-      return null;
-    }
-    setTree(loaded.value.lines.length ? loaded.value : { ...loaded.value, lines: emptyTree().lines });
-    setSource(from);
-    return loaded.skipped;
-  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex shrink-0 flex-col gap-1 text-xs text-muted-foreground">
-          種類
+        <Labeled label="種類" className="shrink-0">
           <Segmented
             label="種類"
             value={tree.kind}
             options={TREE_KINDS.map((item) => ({ value: item.value, label: item.label }))}
             onChange={(value) => setTree((current) => ({ ...current, kind: value }))}
           />
-        </div>
+        </Labeled>
         <span className="pb-2 text-xs text-muted-foreground">{kind.hint}</span>
         <span className="ml-auto" />
-        <LoadFromContent tool="logicTree" onLoad={load} missing="「## 木」の箇条書き" />
-        <ClearButton
-          disabled={!tree.question && written.length === 0}
-          onClear={() => {
-            setTree(emptyTree());
-            setSource(null);
-          }}
-        />
+        <LoadFromContent tool="logicTree" onLoad={doc.load} missing="「## 木」の箇条書き" />
+        <ClearButton disabled={!tree.question && written.length === 0} onClear={doc.clear} />
       </div>
 
       <section aria-label="書く" className="flex flex-col gap-2">
@@ -208,7 +202,7 @@ export default function LogicTreeTool() {
                 placeholder={index === 0 ? "分けたもの（Enter で次・Tab で右へ）" : ""}
                 onChange={(event) => change(line.id, { text: event.target.value })}
                 onKeyDown={(event) => handleKey(event, index)}
-                className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30"
+                className={twMerge(CONTROL, "min-w-0 flex-1 px-2.5")}
               />
             </li>
           ))}
@@ -243,14 +237,10 @@ export default function LogicTreeTool() {
       <SaveToContent
         defaultTitle={fillTemplate("ロジックツリー {{日付}}")}
         markdown={() => treeMarkdown(tree, today())}
-        source={source}
-        onSaved={setSource}
+        source={doc.source}
+        onSaved={doc.setSource}
         disabledReason={!tree.question.trim() ? "問いを書くと残せます" : ""}
       />
     </div>
   );
-}
-
-function isSourceOrNull(value: unknown): value is ContentSource | null {
-  return value === null || isContentSource(value);
 }
