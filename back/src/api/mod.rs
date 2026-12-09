@@ -10,6 +10,7 @@ pub mod content_image;
 pub mod docs;
 pub mod error;
 pub mod favorite;
+pub mod guard;
 pub mod history;
 pub mod home;
 pub mod mobile;

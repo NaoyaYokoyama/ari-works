@@ -1,3 +1,4 @@
+use crate::api::guard;
 use std::sync::OnceLock;
 
 use axum::{
@@ -29,15 +30,7 @@ pub fn mark_started() {
 
 // ログインと保存の設定は全員に効くため、共有モードでは管理者だけが扱える（FN0902-BR01）
 fn require_manage(state: &AppState, headers: &HeaderMap) -> Result<(Connection, User), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    if !auth::can_manage(&state.config.mode, &user) {
-        return Err(ApiError::new(
-            StatusCode::FORBIDDEN,
-            "サーバーの設定は管理者だけが扱えます",
-        ));
-    }
-    Ok((conn, user))
+    guard::manage(state, headers, "サーバーの設定は管理者だけが扱えます")
 }
 
 pub async fn get_settings(
@@ -129,8 +122,7 @@ pub async fn get_info(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<SystemInfo>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let config = &state.config;
     let paths = auth::can_manage(&config.mode, &user).then(|| Paths {
         folder_root: config.folder_root.clone(),
@@ -184,8 +176,7 @@ pub async fn get_licenses(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Licenses>, ApiError> {
-    let conn = connection::connect();
-    auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (_conn, _) = guard::login(&state, &headers)?;
     Ok(Json(Licenses {
         terms: TERMS,
         notices: NOTICES,

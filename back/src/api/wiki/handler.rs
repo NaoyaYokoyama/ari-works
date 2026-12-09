@@ -1,10 +1,10 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::api::history::SavedResponse;
 use crate::{
     api::error::ApiError,
     api::response::ApiResponse,
     config::app_state::AppState,
-    database::connection,
     service::{
         audit, auth,
         content_folder::Kind,
@@ -49,9 +49,7 @@ pub async fn get_wikis(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<WikiResponse>, StatusCode> {
-    let conn = connection::connect();
-
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     // はじめのテンプレートを入れる（全員で最初の 1 回だけ。FN0401-BR16）。できなくても一覧は出す
     if let Err(e) = content_template::ensure(&conn, Kind::Wiki, &user.user_id) {
@@ -71,9 +69,7 @@ pub async fn get_wiki(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Wiki>, StatusCode> {
-    let conn = connection::connect();
-
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     // 無い（Note はほかの人のものも）ときは 404
     let response = wiki::get_wiki(&conn, &user.user_id, &wiki_id).map_err(|e| match e {
@@ -93,8 +89,7 @@ pub async fn create_wiki(
     Json(request): Json<CreateWikiRequest>,
 ) -> Result<Json<Wiki>, ApiError> {
     request.validate()?;
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     let response = wiki::create_wiki(&conn, &user.user_id, &request.title).map_err(|e| {
         crate::elog!("create_wiki error: {:?}", e);
@@ -120,8 +115,7 @@ pub async fn delete_wiki(
     headers: HeaderMap,
     Json(request): Json<WikiQuery>,
 ) -> Result<Json<ApiResponse<()>>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     ensure_not_locked(&conn, &state, &request.wiki_id, &user.user_id)?;
 
     editing::forget(&request.wiki_id);
@@ -158,8 +152,7 @@ pub async fn update_wiki(
     Json(request): Json<UpdateWikiRequest>,
 ) -> Result<Json<ApiResponse<SavedResponse>>, ApiError> {
     request.validate()?;
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     ensure_not_locked(&conn, &state, &request.wiki_id, &user.user_id)?;
 
     let updated_at = wiki::update_wiki(
@@ -198,8 +191,7 @@ pub async fn report_editing(
     headers: HeaderMap,
     Json(request): Json<EditingRequest>,
 ) -> Result<Json<EditingResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let current = wiki::get_wiki(&conn, &user.user_id, &request.wiki_id).map_err(|e| match e {
         rusqlite::Error::QueryReturnedNoRows => StatusCode::NOT_FOUND,
         e => {

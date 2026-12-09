@@ -1,11 +1,10 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::{
     api::{error::ApiError, response::ApiResponse},
     config::app_state::AppState,
-    database::connection,
     model::user::User,
     service::{
-        auth,
         content_folder::{self, FolderError, Kind},
         content_template,
     },
@@ -43,8 +42,7 @@ fn login(
     kind: &str,
 ) -> Result<(Connection, User, Kind), ApiError> {
     let kind = Kind::parse(kind).ok_or(StatusCode::BAD_REQUEST)?;
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(state, headers)?;
     Ok((conn, user, kind))
 }
 

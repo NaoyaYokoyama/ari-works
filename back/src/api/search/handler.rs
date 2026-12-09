@@ -1,8 +1,8 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::{
     api::{error::ApiError, response::ApiResponse},
     config::app_state::AppState,
-    database::connection,
     model::user::User,
     search::{extract, index, ocr},
     service::{
@@ -34,12 +34,6 @@ impl From<DictionaryError> for ApiError {
     }
 }
 
-fn login(state: &AppState, headers: &HeaderMap) -> Result<(Connection, User), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    Ok((conn, user))
-}
-
 // 辞書は全員の検索に効くため、共有モードでは管理者（と許可を付けた利用者。FN0102-BR11）だけが登録・削除できる（FN0202-BR10）
 fn can_edit(conn: &Connection, state: &AppState, user: &User) -> bool {
     auth::has_permission(conn, &state.config.mode, user, auth::PERMISSION_DICTIONARY)
@@ -65,7 +59,7 @@ pub async fn get_dictionary(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<DictionaryResponse>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let response = search::get_dictionary(&conn, can_edit(&conn, &state, &user))
         .map_err(DictionaryError::Db)?;
     Ok(Json(response))
@@ -96,7 +90,7 @@ pub async fn create_dictionary_word(
     headers: HeaderMap,
     Json(request): Json<DictionaryWordRequest>,
 ) -> Result<Json<ApiResponse<()>>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     require_edit(&conn, &state, &user)?;
     let word = search::create_dictionary_word(&conn, &request.word, &user.user_id)?;
     record_setting(
@@ -119,7 +113,7 @@ pub async fn delete_dictionary_word(
     headers: HeaderMap,
     Json(request): Json<DictionaryWordRequest>,
 ) -> Result<Json<ApiResponse<()>>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     require_edit(&conn, &state, &user)?;
     search::delete_dictionary_word(&conn, &request.word)?;
     record_setting(
@@ -142,7 +136,7 @@ pub async fn get_index_status(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<IndexStatusResponse>, ApiError> {
-    let (conn, _) = login(&state, &headers)?;
+    let (conn, _) = guard::login(&state, &headers)?;
     Ok(Json(
         search::get_index_status(&conn).map_err(DictionaryError::Db)?,
     ))
@@ -153,7 +147,7 @@ pub async fn get_formats(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<FormatsResponse>, ApiError> {
-    login(&state, &headers)?;
+    guard::login(&state, &headers)?;
     Ok(Json(FormatsResponse {
         groups: extract::FORMAT_GROUPS
             .iter()
@@ -191,7 +185,7 @@ pub async fn get_exclusions(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<ExclusionsResponse>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let response = search_exclusion::get_list(
         &conn,
         &user.user_id,
@@ -207,7 +201,7 @@ pub async fn create_exclusion(
     headers: HeaderMap,
     Json(request): Json<ExclusionCreateRequest>,
 ) -> Result<Json<ApiResponse<()>>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     // ローカルモードは 1 人なので、全員の対象外にする（中身の取り込みもしないため）
     let for_all = request.for_all || state.config.mode.is_local();
     let value = search_exclusion::create(
@@ -246,7 +240,7 @@ pub async fn delete_exclusion(
     headers: HeaderMap,
     Json(request): Json<ExclusionDeleteRequest>,
 ) -> Result<Json<ApiResponse<()>>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     // 全員の対象外を戻したときだけ記録する
     let shared = crate::repository::search_exclusion::find_owner(&conn, &request.exclusion_id)
         .ok()

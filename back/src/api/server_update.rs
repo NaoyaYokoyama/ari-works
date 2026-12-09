@@ -1,4 +1,5 @@
 // サーバーの更新（FN0904-BR14〜BR19。API0913〜API0915）。共有モードで、登録した PC から使っている管理者だけ
+use crate::api::guard;
 use axum::{
     Json,
     extract::{Multipart, Query, State},
@@ -11,10 +12,7 @@ use crate::{
     api::{error::ApiError, response::ApiResponse},
     config::app_state::AppState,
     database::connection,
-    service::{
-        auth,
-        server_update::{self, Release},
-    },
+    service::server_update::{self, Release},
 };
 
 #[derive(Serialize)]
@@ -48,14 +46,11 @@ fn require_admin(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<crate::model::user::User, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    if state.config.mode.is_local() || !auth::is_admin(&user) {
-        return Err(ApiError::new(
-            StatusCode::FORBIDDEN,
-            "サーバーの更新は、登録した PC の管理者だけができます",
-        ));
-    }
+    let (_, user) = guard::admin(
+        state,
+        headers,
+        "サーバーの更新は、登録した PC の管理者だけができます",
+    )?;
     Ok(user)
 }
 

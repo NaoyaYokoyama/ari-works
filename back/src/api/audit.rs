@@ -1,3 +1,4 @@
+use crate::api::guard;
 use axum::{
     Json,
     extract::State,
@@ -8,9 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     api::error::ApiError,
     config::app_state::AppState,
-    database::connection,
     repository::audit_log::{self, Filter},
-    service::auth,
 };
 
 // 変更の記録（監査ログ。FN0905）を見る。共有モードの管理者（登録した PC）だけ
@@ -75,14 +74,11 @@ pub async fn get_audit_log(
     headers: HeaderMap,
     Json(query): Json<AuditQuery>,
 ) -> Result<Json<AuditResponse>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    if state.config.mode.is_local() || !auth::is_admin(&user) {
-        return Err(ApiError::new(
-            StatusCode::FORBIDDEN,
-            "変更の記録は、共有サーバーの管理者だけが見られます",
-        ));
-    }
+    let (conn, _) = guard::admin(
+        &state,
+        &headers,
+        "変更の記録は、共有サーバーの管理者だけが見られます",
+    )?;
     let filter = Filter {
         from: &query.from,
         to: &query.to,

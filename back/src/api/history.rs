@@ -1,3 +1,4 @@
+use crate::api::guard;
 use axum::{
     Json,
     extract::{Path, State},
@@ -8,9 +9,7 @@ use serde::Serialize;
 use crate::{
     api::error::ApiError,
     config::app_state::AppState,
-    database::connection,
     repository::{history as history_repo, note as note_repo, wiki as wiki_repo},
-    service::auth,
 };
 
 // Note・Wiki の変更履歴（FN0402）
@@ -67,8 +66,7 @@ fn list(
     kind: &str,
     content_id: &str,
 ) -> Result<Json<Vec<HistoryItem>>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(state, headers)?;
     if !can_read(&conn, kind, content_id, &user.user_id) {
         return Err(not_found());
     }
@@ -108,8 +106,7 @@ pub async fn get_version(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<HistoryVersion>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let item = history_repo::find_by_id(&conn, history_id)
         .map_err(db_error)?
         .ok_or_else(not_found)?;

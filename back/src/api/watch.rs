@@ -1,3 +1,4 @@
+use crate::api::guard;
 use axum::{
     Json,
     extract::State,
@@ -9,17 +10,15 @@ use serde::{Deserialize, Serialize};
 use crate::{
     api::{audit::AuditItem, error::ApiError},
     config::app_state::AppState,
-    database::connection,
     model::user::User,
     repository::{watch as watch_repo, wiki as wiki_repo},
-    service::{auth, node, watch},
+    service::{node, watch},
 };
 
 // 見張り（FN0603）。共有モードだけ
 
 fn login(state: &AppState, headers: &HeaderMap) -> Result<(Connection, User), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(state, headers)?;
     if state.config.mode.is_local() {
         return Err(ApiError::new(
             StatusCode::BAD_REQUEST,

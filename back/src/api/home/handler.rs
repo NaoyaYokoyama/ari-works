@@ -1,4 +1,5 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::service::{home, quick_open};
 use axum::{
     Json,
@@ -6,7 +7,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
 };
 
-use crate::{config::app_state::AppState, database::connection, service::auth};
+use crate::config::app_state::AppState;
 
 // 検索結果を取得
 pub async fn search(
@@ -14,8 +15,7 @@ pub async fn search(
     headers: HeaderMap,
     Json(request): Json<HomeSearchRequest>,
 ) -> Result<Json<SearchResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     // 長すぎる検索語は断る（画面の検索欄も同じ長さまで）
     if request.keyword.chars().count() > home::KEYWORD_MAX_CHARS {
         return Err(StatusCode::BAD_REQUEST);
@@ -49,8 +49,7 @@ pub async fn get_favorites(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<FavoriteListResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     let response = home::get_favorite_list(&conn, &user.user_id)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -63,8 +62,7 @@ pub async fn get_recent(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<RecentResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     let response =
         home::get_recent(&conn, &user.user_id, &state.config.folder_root).map_err(|e| {
@@ -81,8 +79,7 @@ pub async fn quick_open(
     headers: HeaderMap,
     Json(request): Json<QuickOpenRequest>,
 ) -> Result<Json<QuickOpenResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     let folder_root = state.config.folder_root.clone();
     // すべてのノードの名前を点数づけするので、ほかの要求を待たせないよう別のスレッドで行う

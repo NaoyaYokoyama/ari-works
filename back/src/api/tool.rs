@@ -1,3 +1,4 @@
+use crate::api::guard;
 use axum::{
     Json,
     body::Bytes,
@@ -9,9 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     api::error::ApiError,
     config::app_state::AppState,
-    database::connection,
     service::{
-        auth,
         scan::{self, ScanError},
         tool_page::{self, ToolPage},
     },
@@ -39,8 +38,7 @@ pub async fn scan(
     body: Bytes,
 ) -> Result<Json<ScanResponse>, ApiError> {
     {
-        let conn = connection::connect();
-        auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+        let (_conn, _) = guard::login(&state, &headers)?;
     }
     if body.is_empty() {
         return Err(ApiError::new(
@@ -85,8 +83,7 @@ pub async fn pages(
     headers: HeaderMap,
     Query(query): Query<ToolPagesQuery>,
 ) -> Result<Json<Vec<ToolPage>>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     match tool_page::find(&conn, &user.user_id, &query.tool) {
         None => Err(ApiError::new(
             StatusCode::BAD_REQUEST,

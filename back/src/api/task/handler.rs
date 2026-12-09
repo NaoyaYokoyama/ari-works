@@ -1,12 +1,9 @@
 use super::request::*;
+use crate::api::guard;
 use crate::{
     api::error::ApiError,
     config::app_state::AppState,
-    database::connection,
-    service::{
-        auth,
-        task::{self, Task, TaskError},
-    },
+    service::task::{self, Task, TaskError},
 };
 use axum::{Json, extract::State, http::HeaderMap, http::StatusCode};
 
@@ -27,8 +24,7 @@ fn login(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<(rusqlite::Connection, String), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(state, headers)?;
     Ok((conn, user.user_id))
 }
 

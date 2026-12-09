@@ -1,11 +1,11 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::{
     api::{error::ApiError, response::ApiResponse},
     config::app_state::AppState,
-    database::connection,
     model::user::User,
     service::{
-        audit, auth,
+        audit,
         user::{self, UserError},
     },
 };
@@ -59,15 +59,7 @@ fn record(
 
 // ユーザーの管理は、共有モードの管理者だけができる
 fn require_admin(state: &AppState, headers: &HeaderMap) -> Result<(Connection, User), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    if state.config.mode.is_local() || !auth::is_admin(&user) {
-        return Err(ApiError::new(
-            StatusCode::FORBIDDEN,
-            "ユーザーの管理は管理者だけができます",
-        ));
-    }
-    Ok((conn, user))
+    guard::admin(state, headers, "ユーザーの管理は管理者だけができます")
 }
 
 pub async fn get_users(

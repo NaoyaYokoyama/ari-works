@@ -1,3 +1,4 @@
+use crate::api::guard;
 use axum::{
     Json,
     extract::{ConnectInfo, State},
@@ -222,8 +223,7 @@ pub async fn get_me(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<LoginResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     Ok(Json(LoginResponse::new(&conn, &user, &state.config.mode)))
 }

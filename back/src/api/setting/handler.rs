@@ -1,10 +1,10 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::{
     api::error::ApiError,
     api::response::ApiResponse,
     common::time::local_minutes_from_utc,
     config::app_state::AppState,
-    database::connection,
     repository::session as session_repo,
     service::{
         auth, server_settings,
@@ -25,9 +25,7 @@ pub async fn update_display_name(
     headers: HeaderMap,
     Json(request): Json<UpdateDisplayNameRequest>,
 ) -> Result<Json<ApiResponse<SettingResponse>>, ApiError> {
-    let conn = connection::connect();
-
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     request.validate()?;
 
     let data = setting::update_display_name(&conn, &user.user_id, request.display_name.trim())
@@ -56,8 +54,7 @@ pub async fn update_password(
             "ローカルモードではパスワードを使いません",
         ));
     }
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     request.validate()?;
 
     user::change_password(
@@ -87,8 +84,7 @@ pub async fn get_docs_root(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<DocsRootResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     let response = setting::get_docs_root(&conn, &user.user_id, &state.config.docs_default_root)
         .map_err(|e| {
@@ -105,8 +101,7 @@ pub async fn update_docs_root(
     headers: HeaderMap,
     Json(request): Json<UpdateDocsRootRequest>,
 ) -> Result<Json<ApiResponse<DocsRootResponse>>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     let data = setting::update_docs_root(
         &conn,
@@ -153,8 +148,7 @@ fn require_shared_user(
             "ローカルモードではログインしません",
         ));
     }
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(state, headers)?;
     Ok((conn, user))
 }
 

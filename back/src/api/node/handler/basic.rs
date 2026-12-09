@@ -1,6 +1,7 @@
 // 一覧・作成・削除・開く・名前の変更・説明・移動・コピー（FN0301）
 
 use super::*;
+use crate::api::guard;
 
 // ノード一覧を取得
 pub async fn get_nodes(
@@ -8,8 +9,7 @@ pub async fn get_nodes(
     headers: HeaderMap,
     Query(query): Query<NodeQuery>,
 ) -> Result<Json<NodeResponse>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     // ノードのルートの外は読ませない。消えたフォルダは 404
     let dir = node::resolve(&state.config.folder_root, &query.path).map_err(to_api_error)?;
@@ -32,8 +32,7 @@ pub async fn create_node(
     headers: HeaderMap,
     Json(request): Json<CreateNodeRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     node::create_node(
         &state.config.folder_root,
         &request.parent_path,
@@ -69,8 +68,7 @@ pub async fn delete_node(
     headers: HeaderMap,
     Json(request): Json<CreateNodeRequest>,
 ) -> Result<Json<DeleteNodeResponse>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     // ほかの人がロックしているもの（フォルダなら中のもの）は消せない（FN0301-BR38）
     node_lock::ensure_unlocked(
         &conn,
@@ -163,8 +161,7 @@ pub async fn rename_node(
     headers: HeaderMap,
     Json(request): Json<RenameNodeRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     node_lock::ensure_unlocked(
         &conn,
         &user.user_id,
@@ -209,8 +206,7 @@ pub async fn update_description(
     headers: HeaderMap,
     Json(request): Json<NodeDescriptionRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     node::update_description(
         &conn,
         &state.config.folder_root,
@@ -246,8 +242,7 @@ pub async fn move_nodes(
     headers: HeaderMap,
     Json(request): Json<TransferNodesRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     node_lock::ensure_unlocked(&conn, &user.user_id, &request.paths).map_err(to_api_error)?;
     node::move_nodes(
         &conn,
@@ -291,8 +286,7 @@ pub async fn copy_nodes(
     headers: HeaderMap,
     Json(request): Json<TransferNodesRequest>,
 ) -> Result<Json<CopyNodesResponse>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     // 大きなフォルダは写すのに時間がかかるので、別のスレッドで行う（ほかの要求を待たせない）
     let (folder_root, paths, dest_path) = (
         state.config.folder_root.clone(),

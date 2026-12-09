@@ -1,6 +1,7 @@
 // ファイルのロック（FN0301-BR38）
 
 use super::*;
+use crate::api::guard;
 use crate::common::time::local_minutes;
 
 // ファイルをロックする（期限を変えるときも。FN0301-BR38）
@@ -9,8 +10,7 @@ pub async fn lock_node(
     headers: HeaderMap,
     Json(request): Json<LockNodeRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     require_shared(&state)?;
     let expires_at = chrono::DateTime::parse_from_rfc3339(&request.expires_at)
         .map_err(|_| ApiError::new(StatusCode::BAD_REQUEST, "期限の日時が正しくありません"))?
@@ -46,8 +46,7 @@ pub async fn unlock_node(
     headers: HeaderMap,
     Json(request): Json<UnlockNodeRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     require_shared(&state)?;
     node_lock::unlock(&conn, &user.user_id, auth::is_admin(&user), &request.path)
         .map_err(to_lock_error)?;
@@ -71,8 +70,7 @@ pub async fn get_locks(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<NodeLockItem>>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     require_shared(&state)?;
     let locks = crate::repository::node_lock::find_all(&conn, node_lock::now()).map_err(|e| {
         crate::elog!("node lock list error: {e:?}");

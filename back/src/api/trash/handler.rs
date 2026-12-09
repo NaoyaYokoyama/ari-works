@@ -1,18 +1,16 @@
+use crate::api::guard;
 use axum::{
     Json,
     extract::State,
     http::{HeaderMap, StatusCode},
 };
-use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     api::{error::ApiError, response::ApiResponse},
     config::app_state::AppState,
-    database::connection,
-    model::user::User,
     repository::trash as trash_repo,
-    service::{audit, auth, backup, trash},
+    service::{audit, backup, trash},
 };
 
 #[derive(Serialize)]
@@ -55,12 +53,6 @@ pub struct RestoreRequest {
     pub destination: Option<String>,
 }
 
-fn login(state: &AppState, headers: &HeaderMap) -> Result<(Connection, User), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    Ok((conn, user))
-}
-
 fn db_error(e: rusqlite::Error) -> ApiError {
     crate::elog!("trash error: {:?}", e);
     StatusCode::INTERNAL_SERVER_ERROR.into()
@@ -92,7 +84,7 @@ pub async fn get_trash(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<TrashResponse>, ApiError> {
-    let (conn, _) = login(&state, &headers)?;
+    let (conn, _) = guard::login(&state, &headers)?;
     let items = trash_repo::find_all(&conn)
         .map_err(db_error)?
         .into_iter()
@@ -124,7 +116,7 @@ pub async fn restore(
     headers: HeaderMap,
     Json(request): Json<RestoreRequest>,
 ) -> Result<Json<ApiResponse<Vec<String>>>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let destination = request.destination.as_deref();
     let mut paths = Vec::new();
     for trash_id in &request.trash_ids {
@@ -182,7 +174,7 @@ pub async fn delete(
     headers: HeaderMap,
     Json(request): Json<TrashIdsRequest>,
 ) -> Result<Json<ApiResponse<()>>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     for trash_id in &request.trash_ids {
         let item = trash_repo::find_by_id(&conn, trash_id).ok().flatten();
         trash::delete_permanently(&conn, &state.config, trash_id).map_err(io_error)?;
@@ -213,7 +205,7 @@ pub async fn empty(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<ApiResponse<()>>, ApiError> {
-    let (conn, user) = login(&state, &headers)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let count = trash::empty(&conn, &state.config).map_err(io_error)?;
     let detail = format!("{count} 件");
     audit::record(

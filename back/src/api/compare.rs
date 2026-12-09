@@ -1,9 +1,9 @@
 // 比べる（API0317・API0318。docs の FN0304）。Folder の 2 つのファイル・フォルダの違いを返す
+use crate::api::guard;
 use crate::{
     api::error::ApiError,
     config::app_state::AppState,
-    database::connection,
-    service::{auth, compare, node},
+    service::{compare, node},
 };
 use axum::{
     Json,
@@ -32,8 +32,7 @@ fn resolve_pair(
     request: &CompareRequest,
     want_dir: bool,
 ) -> Result<(PathBuf, PathBuf), ApiError> {
-    let conn = connection::connect();
-    auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (_conn, _) = guard::login(state, headers)?;
     let resolve = |path: &str| -> Result<PathBuf, ApiError> {
         let full = node::resolve(&state.config.folder_root, path)
             .map_err(|_| bad_request("パスが正しくありません"))?;

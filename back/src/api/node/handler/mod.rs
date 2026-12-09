@@ -1,7 +1,6 @@
 use super::{request::*, response::*};
 use crate::{
     api::error::ApiError,
-    database::connection,
     service::{archive, audit, auth, node, node_lock, node_version, trash},
 };
 use axum::{
@@ -77,16 +76,13 @@ fn join_path(parent: &str, name: &str) -> String {
 }
 
 fn require_login(state: &AppState, headers: &HeaderMap) -> Result<(), ApiError> {
-    let conn = connection::connect();
-    auth::get_login_user(&conn, state, headers)
-        .map(|_| ())
-        .ok_or_else(|| StatusCode::UNAUTHORIZED.into())
+    crate::api::guard::login(state, headers).map(|_| ())
 }
 
 // ファイルを渡す前の確認。ログインと、スマホからのダウンロードを止めていないか（FN1201-BR10）
 fn require_download(state: &AppState, headers: &HeaderMap) -> Result<(), ApiError> {
-    require_login(state, headers)?;
-    crate::api::auth::refuse_mobile_download(&connection::connect(), state, headers)
+    let (conn, _) = crate::api::guard::login(state, headers)?;
+    crate::api::auth::refuse_mobile_download(&conn, state, headers)
 }
 
 // 変更の記録に出す種類（FN0905）

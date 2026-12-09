@@ -1,6 +1,7 @@
 // ファイルの以前の版（FN0301-BR39）
 
 use super::*;
+use crate::api::guard;
 use crate::common::time::local_minutes;
 
 // ファイルの以前の版の一覧（FN0301-BR39。新しい順）
@@ -9,8 +10,7 @@ pub async fn get_versions(
     headers: HeaderMap,
     Query(query): Query<NodeQuery>,
 ) -> Result<Json<Vec<NodeVersionItem>>, ApiError> {
-    let conn = connection::connect();
-    auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, _) = guard::login(&state, &headers)?;
     let versions = node_version::list(&conn, &query.path).map_err(to_api_error)?;
     Ok(Json(
         versions
@@ -32,8 +32,7 @@ pub async fn download_version(
     headers: HeaderMap,
     Query(query): Query<NodeVersionQuery>,
 ) -> Result<Response, ApiError> {
-    let conn = connection::connect();
-    auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, _) = guard::login(&state, &headers)?;
     crate::api::auth::refuse_mobile_download(&conn, &state, &headers)?;
     let (file, version) = node_version::find(&conn, &state.config, &query.path, &query.version_id)
         .map_err(to_api_error)?;
@@ -59,8 +58,7 @@ pub async fn restore_version(
     headers: HeaderMap,
     Json(request): Json<RestoreVersionRequest>,
 ) -> Result<StatusCode, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     node_version::restore(
         &conn,
         &state.config,

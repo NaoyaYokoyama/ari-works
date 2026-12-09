@@ -1,10 +1,10 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::api::history::SavedResponse;
 use crate::{
     api::{error::ApiError, response::ApiResponse},
     config::app_state::AppState,
-    database::connection,
-    service::{auth, content_folder::Kind, content_template, note},
+    service::{content_folder::Kind, content_template, note},
 };
 use axum::{
     Json,
@@ -17,9 +17,7 @@ pub async fn get_notes(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<NoteResponse>, StatusCode> {
-    let conn = connection::connect();
-
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     // はじめのテンプレートを入れる（最初の 1 回だけ。FN0401-BR16）。できなくても一覧は出す
     if let Err(e) = content_template::ensure(&conn, Kind::Note, &user.user_id) {
@@ -39,9 +37,7 @@ pub async fn get_note(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Note>, StatusCode> {
-    let conn = connection::connect();
-
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     // 無い（Note はほかの人のものも）ときは 404
     let response = note::get_note(&conn, &user.user_id, &note_id).map_err(|e| match e {
@@ -62,9 +58,7 @@ pub async fn create_note(
 ) -> Result<Json<Note>, ApiError> {
     println!("created start");
     request.validate()?;
-    let conn = connection::connect();
-
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     let response = note::create_note(&conn, &user.user_id, &request.title).map_err(|e| {
         crate::elog!("create_note error: {:?}", e);
@@ -79,8 +73,7 @@ pub async fn delete_note(
     headers: HeaderMap,
     Json(request): Json<NoteQuery>,
 ) -> Result<Json<ApiResponse<()>>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     note::delete_note(&conn, &user.user_id, &request.note_id).map_err(|e| {
         crate::elog!("delete_note error: {:?}", e);
@@ -101,8 +94,7 @@ pub async fn update_note(
     Json(request): Json<UpdateNoteRequest>,
 ) -> Result<Json<ApiResponse<SavedResponse>>, ApiError> {
     request.validate()?;
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
 
     let updated_at = note::update_note(
         &conn,

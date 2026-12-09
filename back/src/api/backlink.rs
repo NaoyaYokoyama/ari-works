@@ -1,3 +1,4 @@
+use crate::api::guard;
 use axum::{
     Json,
     extract::State,
@@ -6,9 +7,7 @@ use axum::{
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    api::error::ApiError, config::app_state::AppState, database::connection, service::auth,
-};
+use crate::{api::error::ApiError, config::app_state::AppState};
 
 // このページへのリンク（FN0404-BR10）。本文に ari://wiki/{ID}・ari://note/{ID}（FN0004）を書いた Note・Wiki を返す。
 // Wiki は全員の分、Note は本人の分だけを探す（ほかの人の Note は見せない）
@@ -108,8 +107,7 @@ pub async fn get_backlinks(
     headers: HeaderMap,
     Json(request): Json<BacklinkRequest>,
 ) -> Result<Json<Vec<BacklinkItem>>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     if !matches!(request.kind.as_str(), "wiki" | "note") || !request.id.chars().all(id_char) {
         return Err(ApiError::new(
             StatusCode::BAD_REQUEST,

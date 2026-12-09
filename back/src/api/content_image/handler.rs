@@ -1,3 +1,4 @@
+use crate::api::guard;
 use axum::{
     Json,
     body::Bytes,
@@ -13,11 +14,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     api::error::ApiError,
     config::app_state::AppState,
-    database::connection,
-    service::{
-        auth,
-        content_image::{self, SaveError},
-    },
+    service::content_image::{self, SaveError},
 };
 
 // Note・Wiki の本文に貼り付けた画像（FN0404。API0413・API0414）
@@ -43,8 +40,7 @@ pub async fn upload_content_image(
     Query(query): Query<UploadQuery>,
     body: Bytes,
 ) -> Result<Json<UploadResponse>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let image_id =
         content_image::save(&conn, &user.user_id, &query.kind, &body).map_err(|e| match e {
             SaveError::InvalidKind => {
@@ -75,8 +71,7 @@ pub async fn get_content_image(
     headers: HeaderMap,
     Path(image_id): Path<String>,
 ) -> Result<Response, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let (mime, data) = content_image::load(&conn, &user.user_id, &image_id)
         .ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "画像が見つかりません"))?;
     // 画像は作り直さない（同じ ID なら中身も同じ）ので、長く覚えておいてよい

@@ -1,6 +1,7 @@
 // アップロード（FN0301-BR29）
 
 use super::*;
+use crate::api::guard;
 
 // アップロード（FN0301-BR29）。上限はサーバーの設定（既定 1 GB、10 GB まで。FN0902）。
 // メモリに読まず、データのフォルダの tmp/upload/ へ少しずつ書いてから、すべて届いたら置き場所へ移す
@@ -10,8 +11,7 @@ pub async fn upload_node(
     headers: HeaderMap,
     mut multipart: Multipart,
 ) -> Result<StatusCode, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let max_mb = crate::service::server_settings::get(&conn).upload_max_mb;
     let max_bytes = max_mb as u64 * 1024 * 1024;
     let too_large = || {

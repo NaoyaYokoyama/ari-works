@@ -1,9 +1,9 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::{
     api::response::ApiResponse,
     config::app_state::AppState,
-    database::connection,
-    service::{auth, favorite, node},
+    service::{favorite, node},
 };
 
 // お気に入りにする対象が無いときは 404（API0602〜API0604）
@@ -27,8 +27,7 @@ pub async fn create_favorite_node(
     headers: HeaderMap,
     Json(request): Json<CreateFavoriteNodeRequest>,
 ) -> Result<Json<ApiResponse<FavoriteIdResponse>>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let note_id = "".to_string();
     let wiki_id = "".to_string();
     // folder/ の外（..・絶対パス）は 400、実体が無いものは 404
@@ -58,8 +57,7 @@ pub async fn create_favorite_note(
     headers: HeaderMap,
     Json(request): Json<CreateFavoriteRequest>,
 ) -> Result<Json<ApiResponse<FavoriteIdResponse>>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let node_path = "".to_string();
     let wiki_id = "".to_string();
 
@@ -87,8 +85,7 @@ pub async fn create_favorite_wiki(
     headers: HeaderMap,
     Json(request): Json<CreateFavoriteRequest>,
 ) -> Result<Json<ApiResponse<FavoriteIdResponse>>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     let node_path = "".to_string();
     let note_id = "".to_string();
 
@@ -116,8 +113,7 @@ pub async fn delete_favorite(
     headers: HeaderMap,
     Json(request): Json<FavoriteIdRequest>,
 ) -> Result<Json<ApiResponse<()>>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     favorite::delete_favorite(&conn, &user.user_id, &request.favorite_id).map_err(|e| {
         crate::elog!("delete_favorite error: {:?}", e);
         StatusCode::INTERNAL_SERVER_ERROR
@@ -137,8 +133,7 @@ pub async fn update_favorite_order(
     headers: HeaderMap,
     Json(request): Json<FavoriteOrderRequest>,
 ) -> Result<Json<ApiResponse<()>>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     crate::repository::favorite::update_order(&conn, &user.user_id, &request.favorite_ids)
         .map_err(|e| {
             crate::elog!("update_favorite_order error: {:?}", e);

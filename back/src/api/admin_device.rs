@@ -1,3 +1,4 @@
+use crate::api::guard;
 use std::net::SocketAddr;
 
 use axum::{
@@ -11,7 +12,6 @@ use serde::{Deserialize, Serialize};
 use crate::{
     api::{error::ApiError, response::ApiResponse},
     config::app_state::AppState,
-    database::connection,
     model::user::User,
     repository::{admin_device as device_repo, user as user_repo},
     service::{
@@ -81,15 +81,11 @@ fn db_error(e: rusqlite::Error) -> ApiError {
 
 // 共有モードで、登録した PC から使っている管理者だけ
 fn require_admin(state: &AppState, headers: &HeaderMap) -> Result<(Connection, User), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    if state.config.mode.is_local() || !auth::is_admin(&user) {
-        return Err(ApiError::new(
-            StatusCode::FORBIDDEN,
-            "管理者の PC の管理は、登録した PC の管理者だけができます",
-        ));
-    }
-    Ok((conn, user))
+    guard::admin(
+        state,
+        headers,
+        "管理者の PC の管理は、登録した PC の管理者だけができます",
+    )
 }
 
 pub async fn get_devices(
@@ -141,8 +137,7 @@ pub async fn register_device(
     headers: HeaderMap,
     Json(request): Json<RegisterRequest>,
 ) -> Result<Json<ApiResponse<()>>, ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     if state.config.mode.is_local() || !(auth::is_admin(&user) || user.admin_elsewhere) {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,

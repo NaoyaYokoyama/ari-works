@@ -66,6 +66,13 @@ impl From<StatusCode> for ApiError {
     }
 }
 
+// エラーを状態コードだけで返す API（Result<_, StatusCode>）でも guard を ? で使えるように
+impl From<ApiError> for StatusCode {
+    fn from(error: ApiError) -> Self {
+        error.status
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         (

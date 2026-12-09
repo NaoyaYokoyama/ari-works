@@ -1,3 +1,4 @@
+use crate::api::guard;
 use axum::{
     Json,
     body::Body,
@@ -61,8 +62,7 @@ pub struct BackupIdRequest {
 
 // バックアップを取る・一覧を見る・設定を変えるのは、管理者と許可を付けた利用者（FN0901-BR01・FN0102-BR11）
 fn require_backup(state: &AppState, headers: &HeaderMap) -> Result<(Connection, User), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(state, headers)?;
     if !auth::has_permission(&conn, &state.config.mode, &user, auth::PERMISSION_BACKUP) {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
@@ -74,15 +74,11 @@ fn require_backup(state: &AppState, headers: &HeaderMap) -> Result<(Connection, 
 
 // ダウンロード・削除・復元は管理者だけ（バックアップには全員の Note も入っているため。FN0901-BR01）
 fn require_manage(state: &AppState, headers: &HeaderMap) -> Result<(Connection, User), ApiError> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, state, headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    if !auth::can_manage(&state.config.mode, &user) {
-        return Err(ApiError::new(
-            StatusCode::FORBIDDEN,
-            "バックアップのダウンロード・削除・復元は管理者だけができます",
-        ));
-    }
-    Ok((conn, user))
+    guard::manage(
+        state,
+        headers,
+        "バックアップのダウンロード・削除・復元は管理者だけができます",
+    )
 }
 
 fn bad_request(message: String) -> ApiError {

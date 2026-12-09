@@ -1,9 +1,9 @@
 use super::{request::*, response::*};
+use crate::api::guard;
 use crate::{
     config::app_state::AppState,
-    database::connection,
     repository::setting as setting_repo,
-    service::{auth, docs, server_settings},
+    service::{docs, server_settings},
 };
 use axum::{
     Json,
@@ -21,8 +21,7 @@ pub async fn get_docs(
     headers: HeaderMap,
     Query(query): Query<DocsQuery>,
 ) -> Result<Json<DocsIndexResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     require_enabled(&conn)?;
     let saved_root = find_saved_root(&conn, &user.user_id)?;
 
@@ -46,8 +45,7 @@ pub async fn get_doc(
     headers: HeaderMap,
     Query(query): Query<DocQuery>,
 ) -> Result<Json<DocFileResponse>, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     require_enabled(&conn)?;
     let saved_root = find_saved_root(&conn, &user.user_id)?;
 
@@ -75,8 +73,7 @@ pub async fn get_doc_image(
     headers: HeaderMap,
     Query(query): Query<DocQuery>,
 ) -> Result<Response, StatusCode> {
-    let conn = connection::connect();
-    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let (conn, user) = guard::login(&state, &headers)?;
     require_enabled(&conn)?;
     let saved_root = find_saved_root(&conn, &user.user_id)?;
 
