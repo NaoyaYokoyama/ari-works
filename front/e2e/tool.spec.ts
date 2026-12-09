@@ -18,7 +18,7 @@ test("時報の時刻を足す", async ({ page }) => {
 test("ポモドーロタイマーを始めて飛ばす", async ({ page }) => {
   await page.goto("/tool?tool=pomodoro");
   await expect(page.getByRole("timer")).toHaveText("25:00");
-  await page.getByRole("button", { name: "始める" }).click();
+  await page.getByRole("button", { name: "始める", exact: true }).click();
   await expect(page.getByRole("button", { name: /^ポモドーロタイマー 集中 2[45]:/ })).toBeVisible();
   await page.getByRole("button", { name: "止める" }).click();
   await page.getByRole("button", { name: "飛ばす" }).click();
