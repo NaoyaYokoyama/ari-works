@@ -6,6 +6,7 @@ import Button from "@/components/common/Button";
 import { today } from "@/lib/date";
 import { fillTemplate } from "@/pages/content/contentTemplates";
 import {
+  formatNo,
   isActive,
   isIssues,
   isOverdue,
@@ -98,10 +99,14 @@ export default function IssueTool() {
               )}
             >
               <div className="flex items-start gap-2">
-                <span className="mt-6 w-10 shrink-0 text-sm font-semibold text-muted-foreground">No {issue.no}</span>
                 <div className="min-w-0 flex-1">
                   <Field
-                    label="課題（決まっていないこと・困っていること）"
+                    label={
+                      <span>
+                        <span className="mr-2 font-mono text-sm font-semibold text-foreground">No {formatNo(issue.no)}</span>
+                        課題（決まっていないこと・困っていること）
+                      </span>
+                    }
                     inputId={`issue-${issue.id}`}
                     value={issue.content}
                     placeholder="例: 本番の切り替えの日がまだ決まっていない"
@@ -111,7 +116,7 @@ export default function IssueTool() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={`No ${issue.no} の課題を消す`}
+                  aria-label={`No ${formatNo(issue.no)} の課題を消す`}
                   title="この課題を消す"
                   onClick={() => setIssues((current) => current.filter((item) => item.id !== issue.id))}
                   className="mt-5"

@@ -50,7 +50,7 @@ export function Field({
   maxLength = 500,
   multiline = false,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;

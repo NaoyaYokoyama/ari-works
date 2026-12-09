@@ -62,6 +62,9 @@ export function newIssue(id: string, no: number, today: string, raisedBy = ""): 
   };
 }
 
+// 表示する No（3 桁にそろえる。1000 からはそのまま）
+export const formatNo = (no: number) => String(no).padStart(3, "0");
+
 export const nextNo = (issues: Issue[]) => Math.max(0, ...issues.map((issue) => issue.no)) + 1;
 
 const STATUS_ORDER: Record<IssueStatus, number> = { open: 0, doing: 0, onHold: 1, solved: 2 };
@@ -96,7 +99,7 @@ export function issueMarkdown(issues: Issue[], date: string) {
     table(
       HEADER,
       list.map((issue) => [
-        String(issue.no),
+        formatNo(issue.no),
         issue.content,
         issue.raisedOn,
         issue.raisedBy,
@@ -120,7 +123,7 @@ function resultSection(list: Issue[]) {
     RESULTS,
     "",
     // 見出しは 1 行なので、課題の改行は空白にする
-    ...written.flatMap((issue) => [`### No ${issue.no} ${issue.content.replace(/\s+/g, " ").trim()}`, "", issue.result.trim(), ""]),
+    ...written.flatMap((issue) => [`### No ${formatNo(issue.no)} ${issue.content.replace(/\s+/g, " ").trim()}`, "", issue.result.trim(), ""]),
   ];
 }
 
