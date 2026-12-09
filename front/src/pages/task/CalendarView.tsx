@@ -342,7 +342,7 @@ export default function CalendarView({ tasks, hideDone, onHideDoneChange, onOpen
                           }}
                           style={{ gridColumn: `${segment.from + 1} / ${segment.to + 2}`, gridRow: segment.lane + 2 }}
                           className={twMerge(
-                            "pointer-events-auto mx-1 my-px flex min-w-0 items-center gap-1 rounded px-1.5 text-left text-[0.6875rem] leading-none",
+                            "pointer-events-auto mx-1 my-px flex min-w-0 items-center gap-1 rounded px-1.5 text-left text-[0.6875rem] leading-normal",
                             done
                               ? "bg-muted text-muted-foreground line-through"
                               : overdue
