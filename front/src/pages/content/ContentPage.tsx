@@ -694,20 +694,20 @@ export default function ContentPage({ kind }: Props) {
           folderDialog?.mode === "create"
             ? {
                 title: "新しいフォルダ",
-                description: folderDialog.parentId
-                  ? `「${folderPath(folders.tree, folderDialog.parentId)}」の中に作ります`
-                  : `${kind.label}を分けるフォルダを作ります`,
+                description: `${kind.label}を分けるフォルダを作ります`,
                 initial: "",
                 submitLabel: "作成",
+                place: folderDialog.parentId,
               }
             : folderDialog?.mode === "rename"
               ? { title: "フォルダの名前の変更", initial: folderDialog.folder.name, submitLabel: "変更" }
               : null
         }
+        tree={folders.tree}
         onClose={() => setFolderDialog(null)}
-        onSubmit={async (name) => {
+        onSubmit={async (name, parentId) => {
           if (folderDialog?.mode === "create") {
-            const result = await folders.create(folderDialog.parentId, name);
+            const result = await folders.create(parentId, name);
             if (!result.error) {
               setFolderDialog(null);
               setCurrentFolderId(result.folderId);

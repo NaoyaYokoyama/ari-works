@@ -3,28 +3,36 @@ import { useEffect, useState } from "react";
 import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
 import Input from "@/components/common/Input";
+import type { Tree } from "@/pages/content/contentTree";
+import PlaceField from "@/pages/content/PlaceField";
 
 const MAX_LENGTH = 25;
 
 type Props = {
-  // null なら閉じている
-  open: { title: string; description?: string; initial: string; submitLabel: string } | null;
+  // null なら閉じている。place は作るときの場所（はじめに選んでおくフォルダ。空なら一番上。FN0403-BR12）
+  open: { title: string; description?: string; initial: string; submitLabel: string; place?: string } | null;
+  // フォルダの木（作る場所を選ぶため）
+  tree: Tree;
   onClose: () => void;
-  // 成功したら閉じる。失敗したらエラー文言を返す
-  onSubmit: (name: string) => Promise<string | null>;
+  // 成功したら閉じる。失敗したらエラー文言を返す。parentId は選んだ作る場所（名前の変更では使わない）
+  onSubmit: (name: string, parentId: string) => Promise<string | null>;
 };
 
 // Note・Wiki のフォルダの名前（作成・名前の変更。FN0403）
-export default function FolderNameDialog({ open, onClose, onSubmit }: Props) {
+export default function FolderNameDialog({ open, tree, onClose, onSubmit }: Props) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [parentId, setParentId] = useState("");
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     if (open) {
       setName(open.initial);
       setError("");
       setSaving(false);
+      setParentId(open.place ?? "");
+      setPicking(false);
     }
   }, [open]);
 
@@ -35,7 +43,7 @@ export default function FolderNameDialog({ open, onClose, onSubmit }: Props) {
       return;
     }
     setSaving(true);
-    const message = await onSubmit(trimmed);
+    const message = await onSubmit(trimmed, parentId);
     if (message) {
       setError(message);
       setSaving(false);
@@ -59,6 +67,18 @@ export default function FolderNameDialog({ open, onClose, onSubmit }: Props) {
         </>
       }
     >
+      {open?.place !== undefined && (
+        <PlaceField
+          tree={tree}
+          folderId={parentId}
+          picking={picking}
+          onPick={() => setPicking((current) => !current)}
+          onChoose={(next) => {
+            setParentId(next);
+            setPicking(false);
+          }}
+        />
+      )}
       <label className="mb-1.5 block text-sm font-medium" htmlFor="content-folder-name">
         フォルダの名前
       </label>
