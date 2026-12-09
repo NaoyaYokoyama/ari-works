@@ -2,7 +2,7 @@ import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
-import { dateText, today } from "@/lib/date";
+import { dateText, parseDate, today, WEEKDAYS } from "@/lib/date";
 import { isHoliday } from "@/lib/holiday";
 import { addSums, daysText, type EstimateSum, estimateText, sumEstimates } from "@/pages/task/estimate";
 import { parseTaskText, priorityOf } from "@/pages/task/taskView";
@@ -16,7 +16,6 @@ const ROW_HEIGHT = 36;
 const HEADER_HEIGHT = 44;
 // 左の表の幅（番号・タイトル・開始・期限・見積・進み）
 const LEFT_WIDTH = 620;
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 const MS_DAY = 86_400_000;
 
 type Props = {
@@ -43,11 +42,6 @@ type Row = {
 };
 
 type Summary = { from: string; to: string; done: number; leaves: number; estimate: EstimateSum };
-
-function toDate(text: string) {
-  const [y, m, d] = text.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
 
 function shortDate(text: string) {
   if (!text) {
@@ -149,9 +143,9 @@ function timeline(tasks: Task[]) {
   const now = today();
   const min = [now, ...dates].reduce((a, b) => (a < b ? a : b));
   const max = [now, ...dates].reduce((a, b) => (a > b ? a : b));
-  const start = toDate(min);
+  const start = parseDate(min);
   start.setDate(start.getDate() - 3);
-  let count = Math.round((toDate(max).getTime() - start.getTime()) / MS_DAY) + 15;
+  let count = Math.round((parseDate(max).getTime() - start.getTime()) / MS_DAY) + 15;
   count = Math.min(Math.max(count, 42), 731);
   const days = Array.from({ length: count }, (_, index) => {
     const date = new Date(start);
@@ -173,7 +167,7 @@ export default function WbsView({ tasks, onOpen, onStatus, onMove, onAdd }: Prop
   const { rows, map, total } = useMemo(() => buildRows(tasks, collapsed), [tasks, collapsed]);
   const { start, days } = useMemo(() => timeline(tasks), [tasks]);
   const todayText = today();
-  const dayIndex = (text: string) => Math.round((toDate(text).getTime() - start.getTime()) / MS_DAY);
+  const dayIndex = (text: string) => Math.round((parseDate(text).getTime() - start.getTime()) / MS_DAY);
 
   // 動かしたあとも同じタスクにフォーカスを残す
   useEffect(() => {

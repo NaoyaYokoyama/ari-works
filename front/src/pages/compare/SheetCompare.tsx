@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 import Button from "@/components/common/Button";
+import { columnName } from "@/lib/format";
 import type { FormulaChange, RowCompare, SheetCompare as Sheet } from "@/types/compare";
 
 // Excel の比べる画面（FN0304-BR02）。シートを切り替えて、1 つの表に右（新しい方）の値を出す。
@@ -28,18 +29,6 @@ const STATUS_CLASS: Record<Sheet["status"], string> = {
   onlyLeft: "bg-destructive/15",
   onlyRight: "bg-place-green/20",
 };
-
-// 列の見出し（A, B, …, Z, AA, …）
-function columnName(index: number) {
-  let name = "";
-  let n = index + 1;
-  while (n > 0) {
-    const rest = (n - 1) % 26;
-    name = String.fromCharCode(65 + rest) + name;
-    n = Math.floor((n - 1) / 26);
-  }
-  return name;
-}
 
 export default function SheetCompare({ sheets, leftLabel, rightLabel }: Props) {
   // 最初は違いのあるシートを開く

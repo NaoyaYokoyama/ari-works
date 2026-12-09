@@ -1,5 +1,5 @@
 import { type AriLink, parseAriLink } from "@/lib/ariLink";
-import { dateText, today } from "@/lib/date";
+import { dateText, daysBetween, pad2, parseDate, today, WEEKDAYS } from "@/lib/date";
 import { labelOf } from "@/lib/options";
 import type { Task, TaskPriority, TaskRepeat, TaskStatus } from "@/types/task";
 
@@ -36,10 +36,6 @@ export function priorityOf(value: TaskPriority) {
 const PRIORITY_RANK: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 };
 const STATUS_RANK: Record<TaskStatus, number> = { todo: 0, doing: 1, done: 2 };
 
-function pad(n: number) {
-  return String(n).padStart(2, "0");
-}
-
 // 期限をすぐ選ぶボタン
 export const QUICK_DUES = [
   { label: "今日", days: 0 },
@@ -47,20 +43,18 @@ export const QUICK_DUES = [
   { label: "1 週間後", days: 7 },
 ];
 
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
 // 期限の見え方。過ぎた（完了でない）・今日・3 日以内・それ以外
 export function dueInfo(task: Pick<Task, "dueDate" | "status">) {
   if (!task.dueDate) {
     return null;
   }
-  const [y, m, d] = task.dueDate.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  const [ty, tm, td] = today().split("-").map(Number);
-  const days = Math.round((date.getTime() - new Date(ty, tm - 1, td).getTime()) / 86_400_000);
-  const sameYear = y === ty;
+  const date = parseDate(task.dueDate);
+  const days = daysBetween(today(), task.dueDate);
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  const [y, m, d] = [date.getFullYear(), date.getMonth() + 1, date.getDate()];
   // 月・日は 2 けたにそろえる（1〜9 月・日でも幅が変わらないように）
-  const label = `${sameYear ? "" : `${y}/`}${pad(m)}/${pad(d)}（${WEEKDAYS[date.getDay()]}）`;
+  const label = `${sameYear ? "" : `${y}/`}${pad2(m)}/${pad2(d)}（${WEEKDAYS[date.getDay()]}）`;
   const done = task.status === "done";
   const state = done ? "done" : days < 0 ? "overdue" : days === 0 ? "today" : days <= 3 ? "soon" : "later";
   const note = done ? "" : days < 0 ? `${-days} 日過ぎ` : days === 0 ? "今日" : days === 1 ? "明日" : "";

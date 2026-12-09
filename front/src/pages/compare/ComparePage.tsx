@@ -8,6 +8,7 @@ import Button from "@/components/common/Button";
 import Spinner from "@/components/common/Spinner";
 import { formatSize } from "@/lib/fileType";
 import { errorMessage } from "@/lib/format";
+import { joinPath } from "@/lib/nodePath";
 import { compareUrl } from "@/pages/compare/compareBase";
 import SheetCompare from "@/pages/compare/SheetCompare";
 import TextCompare from "@/pages/compare/TextCompare";
@@ -114,10 +115,6 @@ const STATUS_CLASS: Record<FolderEntry["status"], string> = {
   onlyLeft: "bg-destructive/10",
   onlyRight: "bg-place-green/15",
 };
-
-function joinPath(base: string, path: string) {
-  return base ? `${base}/${path}` : path;
-}
 
 // フォルダの比べた結果。違うファイルを押すと、そのファイルどうしを比べる
 function FolderResult({ result, left, right }: { result: FolderCompare; left: string; right: string }) {

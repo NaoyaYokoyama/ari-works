@@ -3,17 +3,9 @@ import { twMerge } from "tailwind-merge";
 
 import { type OfficePreview as Preview, previewOffice } from "@/api/node";
 import Spinner from "@/components/common/Spinner";
+import { columnName } from "@/lib/format";
 import { errorMessage } from "@/lib/format";
 import type { Node } from "@/types/node";
-
-// 列の名前（0 → A、25 → Z、26 → AA）
-export function columnName(index: number) {
-  let name = "";
-  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
-    name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
-  }
-  return name;
-}
 
 const NOTE = "文字と値だけを表示しています（色・罫線・図・画像は出ません）。元の見た目は「開く」で PC のアプリで開いてください。";
 

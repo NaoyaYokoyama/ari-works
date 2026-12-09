@@ -76,17 +76,6 @@ export function SettingRow({
   );
 }
 
-export function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 // オン・オフの切り替え
 export function Toggle({
   id,

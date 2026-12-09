@@ -1,5 +1,5 @@
 import { getContentFolders } from "@/api/contentFolder";
-import { dateText } from "@/lib/date";
+import { dateText, pad2, WEEKDAYS } from "@/lib/date";
 import type { ContentKind } from "@/pages/content/contentKinds";
 
 // Note・Wiki のテンプレート（FN0401-BR16）。作るときに選ぶと、タイトルと本文を入れて作る。
@@ -17,12 +17,6 @@ export const TEMPLATE_FOLDER = "テンプレート";
 // 「テンプレート」フォルダにこのタイトルの Note があれば、今日の Note をそれで作る（FN0401-BR15）
 export const TODAY_TEMPLATE = "今日の Note";
 
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
-
-function pad(value: number) {
-  return String(value).padStart(2, "0");
-}
-
 
 // {{日付}}・{{曜日}}・{{時刻}}・{{今週}}（月曜〜金曜）を置き換える
 export function fillTemplate(text: string, now = new Date()) {
@@ -34,7 +28,7 @@ export function fillTemplate(text: string, now = new Date()) {
   return text
     .replaceAll("{{日付}}", dateText(now))
     .replaceAll("{{曜日}}", WEEKDAYS[now.getDay()])
-    .replaceAll("{{時刻}}", `${pad(now.getHours())}:${pad(now.getMinutes())}`)
+    .replaceAll("{{時刻}}", `${pad2(now.getHours())}:${pad2(now.getMinutes())}`)
     .replaceAll("{{今週}}", `${short(monday)}〜${short(friday)}`);
 }
 

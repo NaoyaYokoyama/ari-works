@@ -4,7 +4,7 @@ import { twMerge } from "tailwind-merge";
 
 import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
-import { dateText, today } from "@/lib/date";
+import { dateText, daysBetween, parseDate, shiftDate, today, WEEKDAYS } from "@/lib/date";
 import { isHoliday } from "@/lib/holiday";
 import { labelOf } from "@/lib/options";
 import { priorityOf, STATUSES } from "@/pages/task/taskView";
@@ -13,29 +13,13 @@ import type { Task } from "@/types/task";
 // タスクのカレンダー（FN0602-BR15）。月の表に、期限の日（開始日があれば開始日から期限までの帯）でタスクを出す。
 // 帯をドラッグすると長さを保ったまま日を動かし、期限の無いタスクを日へドラッグすると期限になる。日を押すと追加の欄の期限にする
 
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 // 1 つの週に出す帯の段の数。多い日は「ほか N 件」から一覧で見る
 const MAX_LANES = 3;
 const DRAG_TYPE = "application/x-ari-calendar-task";
 const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
 
-function toDate(text: string) {
-  const [y, m, d] = text.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function shiftDate(text: string, days: number) {
-  const date = toDate(text);
-  date.setDate(date.getDate() + days);
-  return dateText(date);
-}
-
-function daysBetween(from: string, to: string) {
-  return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
-}
-
 function shortDate(text: string) {
-  const date = toDate(text);
+  const date = parseDate(text);
   return `${date.getMonth() + 1}/${date.getDate()}（${WEEKDAYS[date.getDay()]}）`;
 }
 
@@ -126,7 +110,7 @@ type Props = {
 export default function CalendarView({ tasks, hideDone, onHideDoneChange, onOpen, onDates, onPickDay }: Props) {
   const todayText = today();
   const [month, setMonth] = useState(() => {
-    const now = toDate(todayText);
+    const now = parseDate(todayText);
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   // 「ほか N 件」で開いている日
@@ -215,7 +199,7 @@ export default function CalendarView({ tasks, hideDone, onHideDoneChange, onOpen
             variant="secondary"
             size="sm"
             onClick={() => {
-              const now = toDate(todayText);
+              const now = parseDate(todayText);
               setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
             }}
           >
@@ -280,7 +264,7 @@ export default function CalendarView({ tasks, hideDone, onHideDoneChange, onOpen
                 {/* 日の枠（背景）。押すとその日を期限にして追加の欄へ */}
                 <div className="absolute inset-0 grid grid-cols-7">
                   {days.map((day) => {
-                    const date = toDate(day);
+                    const date = parseDate(day);
                     const holiday = isHoliday(date);
                     const outside = date.getMonth() !== month.getMonth();
                     const isToday = day === todayText;

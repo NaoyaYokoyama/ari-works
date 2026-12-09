@@ -1,4 +1,4 @@
-import { getPlaceScope } from "@/api/client";
+import { placeScopedKey } from "@/api/client";
 import { readStorageJson, writeStorageJson } from "@/lib/storage";
 
 // 最近開いたもの（探して開く。FN0003）。この PC（localStorage）に、利用者ごとに新しい順で残す。サーバーには送らない
@@ -20,8 +20,7 @@ const KINDS: RecentKind[] = ["note", "wiki", "folder", "file"];
 
 // 共有サーバーの利用者 ID はサーバーごとに重なりうるので、場所でも分ける（FN0002-BR20）
 function storageKey(userId: string) {
-  const scope = getPlaceScope();
-  return scope ? `recent-opened:${scope}:${userId}` : `recent-opened:${userId}`;
+  return `${placeScopedKey("recent-opened")}:${userId}`;
 }
 
 export function recentKey(entry: Pick<RecentEntry, "kind" | "id" | "path">) {

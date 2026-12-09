@@ -5,6 +5,7 @@ import { twMerge } from "tailwind-merge";
 import { getNodes } from "@/api/node";
 import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
+import { parentPath } from "@/lib/nodePath";
 import type { Node } from "@/types/node";
 import { NodeType } from "@/types/nodeType";
 
@@ -17,10 +18,6 @@ type Props = {
   // null は元のフォルダを作り直して戻す。文字は選んだフォルダ（folder/ からのパス。一番上は空）
   onChoose: (destination: string | null) => void;
 };
-
-function parentOf(path: string) {
-  return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-}
 
 // ゴミ箱から元に戻すとき、元のフォルダが無いものの戻す場所を選ぶ（FN0302-BR10）
 export default function RestoreDestinationDialog({ missing, total, onClose, onChoose }: Props) {
@@ -58,7 +55,7 @@ export default function RestoreDestinationDialog({ missing, total, onClose, onCh
     };
   }, [missing, mode, current]);
 
-  const originals = [...new Set((missing ?? []).map(parentOf))];
+  const originals = [...new Set((missing ?? []).map(parentPath))];
   const crumbs = current ? current.split("/") : [];
 
   return (

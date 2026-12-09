@@ -12,13 +12,14 @@ import { getMe } from "@/api/auth";
 import { getUsers } from "@/api/user";
 import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
+import Field from "@/components/common/FormField";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
 import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { clientName } from "@/lib/clientName";
 import { errorMessage, formatDateTime } from "@/lib/format";
-import { Field, SettingCard, SettingPanel } from "@/pages/setting/SettingPanel";
+import { SettingCard, SettingPanel } from "@/pages/setting/SettingPanel";
 import type { UserItem } from "@/types/user";
 
 // 管理者の PC（FN0102-BR12）。管理者の操作は、ここに登録した PC のデスクトップアプリからだけできる

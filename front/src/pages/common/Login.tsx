@@ -5,6 +5,7 @@ import { getServerInfo, login, type ServerInfo, setupAdmin } from "@/api/auth";
 import { getBaseUrl } from "@/api/client";
 import { useDesktop } from "@/app/DesktopContext";
 import Button from "@/components/common/Button";
+import Field from "@/components/common/FormField";
 import Input from "@/components/common/Input";
 import Spinner from "@/components/common/Spinner";
 import { errorMessage } from "@/lib/format";
@@ -52,17 +53,6 @@ function Card({ subtitle, children }: { subtitle: string; children: ReactNode })
         </div>
         {children}
       </div>
-    </div>
-  );
-}
-
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium">
-        {label}
-      </label>
-      {children}
     </div>
   );
 }

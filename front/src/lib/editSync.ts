@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getNodes, uploadNode } from "@/api/node";
 import { uniqueName } from "@/lib/fileType";
 import { errorMessage } from "@/lib/format";
+import { parentPath } from "@/lib/nodePath";
 import { beginTask } from "@/lib/runningTasks";
 
 // 共有サーバーから開いたファイルを、保存されたら自動でサーバーに戻す（FN0301-BR28）。
@@ -33,13 +34,8 @@ export function hasOpenedFiles() {
   return opened.size > 0;
 }
 
-function parentOf(path: string) {
-  const index = path.lastIndexOf("/");
-  return index === -1 ? "" : path.slice(0, index);
-}
-
 export function openedFile(path: string, name: string, updatedAt: string, size: number): Opened {
-  return { path, name, parentPath: parentOf(path), updatedAt, size };
+  return { path, name, parentPath: parentPath(path), updatedAt, size };
 }
 
 type Callbacks = {

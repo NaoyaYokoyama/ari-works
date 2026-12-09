@@ -14,6 +14,7 @@ import { middleClickHandlers } from "@/app/tabs";
 import EmptyState from "@/components/common/EmptyState";
 import Spinner from "@/components/common/Spinner";
 import { errorMessage } from "@/lib/format";
+import { parentPath } from "@/lib/nodePath";
 import { useNodeColumns } from "@/pages/node/nodeColumns";
 import {
   canDragOut,
@@ -30,7 +31,6 @@ import {
   startNodeDrag,
   wantsCopy,
 } from "@/pages/node/nodeDrag";
-import { parentPath } from "@/pages/node/nodePath";
 import type { Node } from "@/types/node";
 import { NodeType } from "@/types/nodeType";
 import type { UploadFile } from "@/types/uploadFile";

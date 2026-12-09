@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useApp } from "@/app/AppContext";
-import { baseName, parentPath } from "@/pages/node/nodePath";
+import { baseName, parentPath } from "@/lib/nodePath";
 import { forgetOpened } from "@/quickOpen/recent";
 import type { Node as NodeItem } from "@/types/node";
 import { NodeType } from "@/types/nodeType";

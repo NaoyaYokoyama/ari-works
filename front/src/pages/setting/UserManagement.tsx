@@ -6,12 +6,13 @@ import { changeRole, createUser, deleteUser, getUsers, resetPassword, updatePerm
 import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
+import Field from "@/components/common/FormField";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
 import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { errorMessage } from "@/lib/format";
-import { Field, SettingPanel } from "@/pages/setting/SettingPanel";
+import { SettingPanel } from "@/pages/setting/SettingPanel";
 import type { UserItem } from "@/types/user";
 
 // 管理者が利用者に付けられる許可（FN0102-BR11）。既定はどれも無し

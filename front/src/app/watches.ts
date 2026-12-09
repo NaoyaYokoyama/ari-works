@@ -2,7 +2,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { type AuditItem, getWatchChanges, getWatches, setWatch, type WatchItem, type WatchKind } from "@/api/audit";
-import { getPlaceScope } from "@/api/client";
+import { placeScopedKey } from "@/api/client";
 import { getPreferences } from "@/app/preferences";
 import { auditActionLabel } from "@/lib/auditActions";
 import { readStorage, writeStorage } from "@/lib/storage";
@@ -66,10 +66,7 @@ export function changeText(item: AuditItem) {
 const CHECK_MS = 3 * 60 * 1000;
 const NOTIFIED_KEY = "watch-notified";
 
-function notifiedKey() {
-  const scope = getPlaceScope();
-  return scope ? `${NOTIFIED_KEY}:${scope}` : NOTIFIED_KEY;
-}
+const notifiedKey = () => placeScopedKey(NOTIFIED_KEY);
 
 function readNotified() {
   return Number(readStorage(notifiedKey()) ?? "0") || 0;

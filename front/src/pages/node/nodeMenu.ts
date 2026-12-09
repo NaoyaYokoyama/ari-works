@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 
 import type { ContextMenuItem } from "@/components/common/ContextMenu";
+import { baseName } from "@/lib/nodePath";
 import type { Clipboard } from "@/pages/node/useNodeActions";
 import { SHORTCUT, shortcutLabel } from "@/shortcut/shortcut";
 import type { Node } from "@/types/node";
@@ -95,10 +96,6 @@ type MenuContext = {
   pickCompareBase: (node: Node) => void;
   compare: (left: string, right: string, isDir: boolean) => void;
 };
-
-function baseName(path: string) {
-  return path.split("/").pop() ?? path;
-}
 
 // 比べる項目。2 つ選んでいればその 2 つ、1 つなら「比べる相手に選ぶ」と、選んである相手と比べる
 function compareItems(context: MenuContext): ContextMenuItem[] {

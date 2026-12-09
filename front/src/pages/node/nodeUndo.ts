@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { deleteNode, getNodes, moveNodes, renameNode } from "@/api/node";
 import { restoreTrash } from "@/api/trash";
-import { baseName, joinPath, parentPath } from "@/pages/node/nodePath";
+import { baseName, joinPath, parentPath } from "@/lib/nodePath";
 import { NodeType } from "@/types/nodeType";
 
 // Folder の操作の「元に戻す」（Ctrl+Z）と「やり直し」（Ctrl+Y）（FN0301-BR46）。エクスプローラーと同じく、直前の操作から順に戻す。

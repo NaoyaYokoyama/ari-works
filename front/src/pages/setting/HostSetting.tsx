@@ -5,11 +5,12 @@ import { publishHost, setHostPort, setPublish } from "@/api/setup";
 import { useApp } from "@/app/AppContext";
 import { useDesktop } from "@/app/DesktopContext";
 import Button from "@/components/common/Button";
+import Field from "@/components/common/FormField";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
 import { errorMessage } from "@/lib/format";
 import HostSecurityGuide from "@/pages/setting/HostSecurityGuide";
-import { Field, SettingCard, SettingPanel } from "@/pages/setting/SettingPanel";
+import { SettingCard, SettingPanel } from "@/pages/setting/SettingPanel";
 
 // この PC を共有サーバーとして公開する（docs の FN0005）。共有 PC で設定し、ほかの PC の ari-works から場所として登録してつなぐ。
 // 公開すると共有モード（ログインあり）になり、今のデータ（ユーザー local）は登録した管理者に移る。デスクトップアプリの自分の PC だけ

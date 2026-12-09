@@ -8,7 +8,7 @@ import Button from "@/components/common/Button";
 import { saveBlob } from "@/lib/download";
 import { uniqueName } from "@/lib/fileType";
 import { errorMessage } from "@/lib/format";
-import { joinPath } from "@/pages/node/nodePath";
+import { joinPath } from "@/lib/nodePath";
 import UploadConflictDialog, { type ConflictChoice } from "@/pages/node/UploadConflictDialog";
 import FolderFileDialog from "@/pages/tool/FolderFileDialog";
 

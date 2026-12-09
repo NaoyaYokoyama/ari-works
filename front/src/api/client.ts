@@ -27,8 +27,13 @@ export function getPlaceScope() {
   return placeScope;
 }
 
+// 場所ごとに分けて残す値の鍵（自分の PC はそのまま、共有サーバーは「:場所」を付ける。FN0002-BR20）
+export function placeScopedKey(base: string) {
+  return placeScope ? `${base}:${placeScope}` : base;
+}
+
 function tokenKey() {
-  return placeScope ? `${TOKEN_KEY}:${placeScope}` : TOKEN_KEY;
+  return placeScopedKey(TOKEN_KEY);
 }
 
 export function setToken(token: string | null) {
@@ -68,7 +73,7 @@ const DEVICE_KEY = "ari-works-device";
 let memoryDeviceKey = "";
 
 function deviceKey() {
-  const key = placeScope ? `${DEVICE_KEY}:${placeScope}` : DEVICE_KEY;
+  const key = placeScopedKey(DEVICE_KEY);
   try {
     let value = localStorage.getItem(key);
     if (!value) {

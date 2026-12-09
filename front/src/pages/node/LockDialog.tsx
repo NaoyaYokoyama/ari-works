@@ -5,6 +5,7 @@ import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
 import Input from "@/components/common/Input";
+import { pad2 } from "@/lib/date";
 import { errorMessage } from "@/lib/format";
 import type { Node } from "@/types/node";
 
@@ -19,8 +20,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 // datetime-local の値（この PC の時刻。YYYY-MM-DDTHH:MM）
 function toInput(date: Date) {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
 // 一覧の期限（YYYY/MM/DD HH:MM）を日時にする

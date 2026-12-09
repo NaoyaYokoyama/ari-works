@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
-import { getPlaceScope } from "@/api/client";
+import { placeScopedKey } from "@/api/client";
 import { getTasks } from "@/api/task";
 import { getPreferences } from "@/app/preferences";
 import { today } from "@/lib/date";
@@ -13,10 +13,7 @@ const MORNING_HOUR = 8;
 const NOTIFIED_KEY = "task-notified";
 const MAX_TITLES = 3;
 
-function notifiedKey() {
-  const scope = getPlaceScope();
-  return scope ? `${NOTIFIED_KEY}:${scope}` : NOTIFIED_KEY;
-}
+const notifiedKey = () => placeScopedKey(NOTIFIED_KEY);
 
 function readNotified() {
   return readStorage(notifiedKey()) ?? "";

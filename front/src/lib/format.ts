@@ -14,17 +14,13 @@ function parseDateTime(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function pad(value: number) {
-  return String(value).padStart(2, "0");
-}
-
 // 例: 2026/10/15 09:30
 export function formatDateTime(value: string) {
   const date = parseDateTime(value);
   if (!date) {
     return value;
   }
-  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
 // 今日まで何日たったか（読めなければ 0）
@@ -66,7 +62,7 @@ export function formatRelative(value: string, now = new Date()) {
   if (date.getFullYear() === now.getFullYear()) {
     return `${date.getMonth() + 1}/${date.getDate()}`;
   }
-  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
+  return `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())}`;
 }
 
 // 並べ替え用の数値（読めない値は 0）
@@ -84,4 +80,14 @@ export function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message && error.message !== "Request failed"
     ? error.message
     : fallback;
+}import { pad2 } from "@/lib/date";
+
+
+// Excel の列の名前（0 → A、25 → Z、26 → AA）
+export function columnName(index: number) {
+  let name = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  }
+  return name;
 }

@@ -4,12 +4,11 @@ import { twMerge } from "tailwind-merge";
 
 import { getTasks } from "@/api/task";
 import Spinner from "@/components/common/Spinner";
-import { dateText, today } from "@/lib/date";
+import { dateText, today, WEEKDAYS } from "@/lib/date";
 import { errorMessage } from "@/lib/format";
 import { useMobileToast } from "@/mobile/mobileToast";
 import type { Task } from "@/types/task";
 
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
 // 月の表に出す日（日曜から 6 週）
 function monthDays(year: number, month: number) {

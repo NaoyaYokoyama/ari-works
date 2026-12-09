@@ -12,6 +12,7 @@ import {
 } from "@/api/backup";
 import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
+import Field from "@/components/common/FormField";
 import IconButton from "@/components/common/IconButton";
 import Input from "@/components/common/Input";
 import Select from "@/components/common/Select";
@@ -19,7 +20,7 @@ import Spinner from "@/components/common/Spinner";
 import { saveBlob } from "@/lib/download";
 import { formatSize } from "@/lib/fileType";
 import { errorMessage, formatDateTime } from "@/lib/format";
-import { Field, SettingPanel } from "@/pages/setting/SettingPanel";
+import { SettingPanel } from "@/pages/setting/SettingPanel";
 import type { BackupListResponse, BackupSettings } from "@/types/backup";
 
 const INTERVALS = [

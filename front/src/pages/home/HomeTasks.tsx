@@ -6,7 +6,7 @@ import { getTasks, notifyTasksChanged, onTasksChanged, updateTask } from "@/api/
 import { useApp } from "@/app/AppContext";
 import { linkHandlers } from "@/app/tabs";
 import { useGuardedNavigate } from "@/app/useGuardedNavigate";
-import { today } from "@/lib/date";
+import { daysBetween, today } from "@/lib/date";
 import { errorMessage } from "@/lib/format";
 import { compareForList, DUE_CLASS, dueInfo, priorityOf } from "@/pages/task/taskView";
 import type { Task } from "@/types/task";
@@ -16,11 +16,7 @@ const LIMIT = 6;
 // 期限がこの日数以内のものを出す
 const SOON_DAYS = 7;
 
-function daysFromToday(date: string) {
-  const [y, m, d] = date.split("-").map(Number);
-  const [ty, tm, td] = today().split("-").map(Number);
-  return Math.round((new Date(y, m - 1, d).getTime() - new Date(ty, tm - 1, td).getTime()) / 86_400_000);
-}
+const daysFromToday = (date: string) => daysBetween(today(), date);
 
 // ホームの「やること」（FN0602-BR08）。期限切れ・7 日以内・進行中の未完了のタスクを、期限の近い順に出す
 export default function HomeTasks() {

@@ -8,7 +8,7 @@ import Button from "@/components/common/Button";
 import Dialog from "@/components/common/Dialog";
 import Input from "@/components/common/Input";
 import { errorMessage } from "@/lib/format";
-import { joinPath } from "@/pages/node/nodePath";
+import { joinPath } from "@/lib/nodePath";
 import { pushUndo } from "@/pages/node/nodeUndo";
 import { NodeType } from "@/types/nodeType";
 
