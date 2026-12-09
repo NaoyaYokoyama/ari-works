@@ -85,37 +85,35 @@ export default function RiskTool() {
           const severity = severityOf(score);
           return (
             <div key={risk.id} className="flex flex-col gap-3 rounded-lg border border-border p-4">
-              <div className="flex items-start gap-2">
-                <span
-                  className={twMerge(
-                    "mt-5 flex h-9 w-20 shrink-0 flex-col items-center justify-center rounded-md border text-xs font-semibold",
-                    SEVERITY_COLORS[severity],
-                  )}
-                  title={`重さ ${score}（${SEVERITY_LABEL[severity]}）`}
-                >
-                  <span>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={twMerge("shrink-0 rounded border px-1.5 text-xs font-semibold", SEVERITY_COLORS[severity])}
+                    title={`重さ ${score}（${SEVERITY_LABEL[severity]}）`}
+                  >
                     {index + 1}. 重さ {score}
                   </span>
-                </span>
-                <div className="min-w-0 flex-1">
-                  <Field
-                    label="リスク（起こりそうな困ったこと）"
-                    inputId={`risk-${risk.id}`}
-                    value={risk.content}
-                    placeholder="例: 担当が 1 人しかおらず、休むと止まる"
-                    onChange={(content) => change(risk.id, { content })}
-                  />
+                  <label htmlFor={`risk-${risk.id}`} className="text-xs text-muted-foreground">
+                    リスク（起こりそうな困ったこと）
+                  </label>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`${index + 1} 番のリスクを消す`}
+                    title="このリスクを消す"
+                    onClick={() => setRisks((current) => current.filter((item) => item.id !== risk.id))}
+                    className="-mt-1 -mr-2 ml-auto h-7"
+                  >
+                    <Trash2 size={15} />
+                  </Button>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`${index + 1} 番のリスクを消す`}
-                  title="このリスクを消す"
-                  onClick={() => setRisks((current) => current.filter((item) => item.id !== risk.id))}
-                  className="mt-5"
-                >
-                  <Trash2 size={15} />
-                </Button>
+                <Field
+                  label={<span className="sr-only">リスク</span>}
+                  inputId={`risk-${risk.id}`}
+                  value={risk.content}
+                  placeholder="例: 担当が 1 人しかおらず、休むと止まる"
+                  onChange={(content) => change(risk.id, { content })}
+                />
               </div>
               <div className="grid grid-cols-[auto_auto_1fr_1fr] items-end gap-3">
                 <div className="flex flex-col gap-1 text-xs text-muted-foreground">
