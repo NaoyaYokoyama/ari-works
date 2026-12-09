@@ -22,6 +22,7 @@ import { twMerge } from "tailwind-merge";
 
 import { useApp } from "@/app/AppContext";
 import { personalSettingsChanged } from "@/app/personalSettings";
+import { CONTENT_SIDEBAR_WIDTHS, usePreferences } from "@/app/preferences";
 import { middleClickHandlers, openNewTab, openNewWindow } from "@/app/tabs";
 import { useCopyAriLink } from "@/app/useAriLink";
 import ContextMenu, { type ContextMenuItem } from "@/components/common/ContextMenu";
@@ -445,6 +446,12 @@ const ContentSidebar = forwardRef<HTMLElement, Props>(function ContentSidebar(
   };
 
   const ItemIcon = kind.icon;
+  // 一覧の幅（FN0401-BR19）。開いたときは設定の「Note・Wiki」の幅で、右の端をドラッグするとその間だけ変わる（覚えない）
+  const { contentSidebarWidth } = usePreferences();
+  const settingWidth = (CONTENT_SIDEBAR_WIDTHS.find((item) => item.value === contentSidebarWidth) ?? CONTENT_SIDEBAR_WIDTHS[1]).px;
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  useEffect(() => setDragWidth(null), [settingWidth]);
+  const width = dragWidth ?? settingWidth;
   const empty = items !== null && items.length === 0 && tree.folders.size === 0;
 
   return (
@@ -459,7 +466,8 @@ const ContentSidebar = forwardRef<HTMLElement, Props>(function ContentSidebar(
       }}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
+      className="relative focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
+      style={{ width }}
       title={
         <span className="flex items-center gap-2">
           {kind.label}
@@ -701,8 +709,58 @@ const ContentSidebar = forwardRef<HTMLElement, Props>(function ContentSidebar(
         items={menu ? menuItems(menu.row) : []}
         onClose={() => setMenu(null)}
       />
+      <SidebarResizer width={width} onResize={setDragWidth} onReset={() => setDragWidth(null)} />
     </PageSidebar>
   );
 });
+
+// 一覧の幅の下限・上限（px）
+const MIN_WIDTH = 180;
+const MAX_WIDTH = 640;
+
+// 一覧の右の端のつまみ。ドラッグで幅を変え、ダブルクリックで設定の幅に戻す
+function SidebarResizer({
+  width,
+  onResize,
+  onReset,
+}: {
+  width: number;
+  onResize: (width: number) => void;
+  onReset: () => void;
+}) {
+  const start = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    const startX = event.clientX;
+    const move = (e: PointerEvent) =>
+      onResize(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width + e.clientX - startX))));
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      document.body.style.cursor = "";
+    };
+    document.body.style.cursor = "col-resize";
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  };
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="一覧の幅"
+      title="ドラッグで幅を変える（ダブルクリックで設定の幅に戻す）"
+      onPointerDown={start}
+      onDoubleClick={onReset}
+      className="absolute inset-y-0 -right-1 z-20 w-2 cursor-col-resize transition-colors hover:bg-ring/40 active:bg-ring/60"
+    />
+  );
+}
 
 export default ContentSidebar;

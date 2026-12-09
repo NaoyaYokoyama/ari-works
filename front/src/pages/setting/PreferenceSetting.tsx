@@ -5,6 +5,7 @@ import { twMerge } from "tailwind-merge";
 
 import { useApp } from "@/app/AppContext";
 import {
+  CONTENT_SIDEBAR_WIDTHS,
   DEFAULT_PREFERENCES,
   type EditorMode,
   type EditorStyle,
@@ -28,6 +29,7 @@ import {
   SettingRow,
   Toggle,
 } from "@/pages/setting/SettingPanel";
+import { TOOLS } from "@/pages/tool/toolList";
 import { SHORTCUT, shortcutLabel } from "@/shortcut/shortcut";
 
 const THEMES: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
@@ -171,6 +173,7 @@ export function BehaviorSetting() {
   const keys: (keyof Preferences)[] = [
     "startPage",
     "editorStyle",
+    "contentSidebarWidth",
     "confirmDelete",
     "showHidden",
     "folderPreviewPane",
@@ -215,6 +218,17 @@ export function BehaviorSetting() {
             value={preferences.editorStyle}
             options={EDITOR_STYLES}
             onChange={(value) => setPreference("editorStyle", value)}
+          />
+        </SettingRow>
+        <SettingRow
+          label="一覧の幅"
+          description="Note・Wiki の画面の左の一覧の幅です。タイトルが長くて切れるときは広くします"
+        >
+          <Segmented
+            label="一覧の幅"
+            value={preferences.contentSidebarWidth}
+            options={CONTENT_SIDEBAR_WIDTHS}
+            onChange={(value) => setPreference("contentSidebarWidth", value)}
           />
         </SettingRow>
         <SettingRow
@@ -341,6 +355,45 @@ export function BehaviorSetting() {
 
       <div className="flex justify-end">
         <ResetButton visible={!isDefault(preferences, keys)} onClick={() => resetKeys(keys)} />
+      </div>
+    </SettingPanel>
+  );
+}
+
+// Tool の一覧に出す道具（FN1001-BR08）。多いと選ぶのに時間がかかるので、使うものだけを出せるようにする
+export function ToolsSetting() {
+  const preferences = usePreferences();
+  const hidden = preferences.hiddenTools;
+  const setShown = (id: string, shown: boolean) =>
+    setPreference(
+      "hiddenTools",
+      shown ? hidden.filter((item) => item !== id) : [...hidden.filter((item) => item !== id), id],
+    );
+  return (
+    <SettingPanel title="Tool" description={PC_ONLY} plain>
+      <SettingCard title="出す道具">
+        <p className="text-sm text-muted-foreground">
+          Tool の左の一覧に出す道具を選びます。隠しても、作ったもの・設定（時報・ポモドーロなど）は消えず、時報も動きます。ヘッダーのポモドーロの残りを押したときなど、ほかから開いたときは出ます
+        </p>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1">
+          {TOOLS.map((tool) => (
+            <label
+              key={tool.id}
+              className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+            >
+              <input
+                type="checkbox"
+                checked={!hidden.includes(tool.id)}
+                onChange={(event) => setShown(tool.id, event.target.checked)}
+              />
+              <tool.icon size={15} className="shrink-0 text-muted-foreground" />
+              {tool.label}
+            </label>
+          ))}
+        </div>
+      </SettingCard>
+      <div className="flex justify-end">
+        <ResetButton visible={hidden.length > 0} onClick={() => resetKeys(["hiddenTools"])} />
       </div>
     </SettingPanel>
   );

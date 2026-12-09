@@ -29,6 +29,7 @@ pub mod server_update;
 pub mod setting;
 pub mod setup_code;
 pub mod task;
+pub mod tool_page;
 pub mod trash;
 pub mod user;
 pub mod watch;

@@ -4,6 +4,7 @@ import { twMerge } from "tailwind-merge";
 
 import { dateText, today } from "@/lib/date";
 import { isHoliday } from "@/lib/holiday";
+import { addSums, daysText, type EstimateSum, estimateText, sumEstimates } from "@/pages/task/estimate";
 import { parseTaskText, priorityOf } from "@/pages/task/taskView";
 import type { Task, TaskInput, TaskStatus } from "@/types/task";
 
@@ -13,8 +14,8 @@ const WBS_DEPTH_MAX = 5;
 const DAY_WIDTH = 24;
 const ROW_HEIGHT = 36;
 const HEADER_HEIGHT = 44;
-// 左の表の幅（番号・タイトル・開始・期限・進み）
-const LEFT_WIDTH = 560;
+// 左の表の幅（番号・タイトル・開始・期限・見積・進み）
+const LEFT_WIDTH = 620;
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 const MS_DAY = 86_400_000;
 
@@ -37,7 +38,11 @@ type Row = {
   to: string;
   // 子孫の末端のうち完了した割合（0〜100）
   progress: number;
+  // 三点見積もり（FN0602-BR16）。親は子の合計
+  estimate: EstimateSum;
 };
+
+type Summary = { from: string; to: string; done: number; leaves: number; estimate: EstimateSum };
 
 function toDate(text: string) {
   const [y, m, d] = text.split("-").map(Number);
@@ -75,15 +80,16 @@ export function childrenMap(tasks: Task[]) {
 function buildRows(tasks: Task[], collapsed: Set<string>) {
   const map = childrenMap(tasks);
   const rows: Row[] = [];
-  const summary = new Map<string, { from: string; to: string; done: number; leaves: number }>();
+  const summary = new Map<string, Summary>();
 
-  const measure = (task: Task): { from: string; to: string; done: number; leaves: number } => {
+  const measure = (task: Task): Summary => {
     const children = map.get(task.taskId) ?? [];
     const own = [task.startDate, task.dueDate].filter(Boolean);
     let from = own.length ? own.reduce((a, b) => (a < b ? a : b)) : "";
     let to = own.length ? own.reduce((a, b) => (a > b ? a : b)) : "";
     let done = children.length === 0 && task.status === "done" ? 1 : 0;
     let leaves = children.length === 0 ? 1 : 0;
+    let estimate = sumEstimates([]);
     for (const child of children) {
       const result = measure(child);
       if (result.from && (!from || result.from < from)) {
@@ -94,8 +100,13 @@ function buildRows(tasks: Task[], collapsed: Set<string>) {
       }
       done += result.done;
       leaves += result.leaves;
+      estimate = addSums(estimate, result.estimate);
     }
-    const result = { from, to, done, leaves };
+    // 子に見積もりが無ければ自分の見積もり
+    if (estimate.count === 0) {
+      estimate = sumEstimates([task.estimate]);
+    }
+    const result = { from, to, done, leaves, estimate };
     summary.set(task.taskId, result);
     return result;
   };
@@ -106,7 +117,7 @@ function buildRows(tasks: Task[], collapsed: Set<string>) {
   const walk = (parent: string, depth: number, prefix: string) => {
     (map.get(parent) ?? []).forEach((task, index) => {
       const number = prefix ? `${prefix}.${index + 1}` : String(index + 1);
-      const info = summary.get(task.taskId) ?? { from: "", to: "", done: 0, leaves: 1 };
+      const info = summary.get(task.taskId) ?? { from: "", to: "", done: 0, leaves: 1, estimate: sumEstimates([]) };
       const children = map.get(task.taskId) ?? [];
       rows.push({
         task,
@@ -116,6 +127,7 @@ function buildRows(tasks: Task[], collapsed: Set<string>) {
         from: info.from,
         to: info.to,
         progress: Math.round((info.done / Math.max(info.leaves, 1)) * 100),
+        estimate: info.estimate,
       });
       if (!collapsed.has(task.taskId)) {
         walk(task.taskId, depth + 1, number);
@@ -123,7 +135,12 @@ function buildRows(tasks: Task[], collapsed: Set<string>) {
     });
   };
   walk("", 1, "");
-  return { rows, map };
+  // 全体の見積もり（一番上の合計）
+  const total = (map.get("") ?? []).reduce(
+    (sum, task) => addSums(sum, summary.get(task.taskId)?.estimate ?? sumEstimates([])),
+    sumEstimates([]),
+  );
+  return { rows, map, total };
 }
 
 // 表示する日の範囲。タスクの日付と今日を含め、前に 3 日・後ろに 14 日足す（6 週は出す。2 年まで）
@@ -153,7 +170,7 @@ export default function WbsView({ tasks, onOpen, onStatus, onMove, onAdd }: Prop
   const focusAfter = useRef<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const { rows, map } = useMemo(() => buildRows(tasks, collapsed), [tasks, collapsed]);
+  const { rows, map, total } = useMemo(() => buildRows(tasks, collapsed), [tasks, collapsed]);
   const { start, days } = useMemo(() => timeline(tasks), [tasks]);
   const todayText = today();
   const dayIndex = (text: string) => Math.round((toDate(text).getTime() - start.getTime()) / MS_DAY);
@@ -324,7 +341,8 @@ export default function WbsView({ tasks, onOpen, onStatus, onMove, onAdd }: Prop
     <div ref={rootRef} className="flex h-full flex-col">
       <p className="border-b border-border px-6 py-1.5 text-xs text-muted-foreground">
         行を選んで <Key>Tab</Key>・<Key>Shift+Tab</Key> で段を下げる・上げる、<Key>Alt+↑↓</Key> で並べ替え、
-        <Key>Ctrl+Enter</Key> で子を足す、<Key>Enter</Key> で詳細、<Key>Space</Key> で完了。日付は詳細の開始日と期限です
+        <Key>Ctrl+Enter</Key> で子を足す、<Key>Enter</Key> で詳細、<Key>Space</Key> で完了。日付は詳細の開始日と期限、見積は詳細の三点見積もりの期待値（日）です
+        {total.count > 0 && <span className="ml-2 font-medium text-foreground">全体の見積もり: {estimateText(total)}</span>}
       </p>
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="relative" style={{ width, minHeight: "100%" }}>
@@ -338,6 +356,7 @@ export default function WbsView({ tasks, onOpen, onStatus, onMove, onAdd }: Prop
               <span className="min-w-0 flex-1">タイトル</span>
               <span className="w-12 shrink-0 text-right">開始</span>
               <span className="w-12 shrink-0 text-right">期限</span>
+              <span className="w-12 shrink-0 text-right">見積</span>
               <span className="w-12 shrink-0 text-right">進み</span>
             </div>
             {days.map((date, index) => {
@@ -472,6 +491,19 @@ export default function WbsView({ tasks, onOpen, onStatus, onMove, onAdd }: Prop
                       )}
                     >
                       {shortDate(isParent ? row.to : task.dueDate)}
+                    </span>
+                    <span
+                      className={twMerge(
+                        "w-12 shrink-0 text-right text-xs tabular-nums",
+                        isParent ? "font-medium text-foreground" : "text-muted-foreground",
+                      )}
+                      title={
+                        row.estimate.count > 0
+                          ? `${estimateText(row.estimate)}${isParent ? `。子 ${row.estimate.count} 件の合計` : ""}`
+                          : undefined
+                      }
+                    >
+                      {row.estimate.count > 0 ? `${daysText(row.estimate.expected)}日` : ""}
                     </span>
                     <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                       {isParent ? `${row.progress}%` : done ? "済" : task.status === "doing" ? "進行中" : ""}

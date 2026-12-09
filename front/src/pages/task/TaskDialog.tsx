@@ -8,6 +8,7 @@ import Dialog from "@/components/common/Dialog";
 import Input from "@/components/common/Input";
 import { type AriLink, ariLinkLabel } from "@/lib/ariLink";
 import { dateAfter } from "@/lib/date";
+import { estimateText, expectedOf, parseEstimate } from "@/pages/task/estimate";
 import { findAriLinks, PRIORITIES, QUICK_DUES, REPEATS, STATUSES } from "@/pages/task/taskView";
 import type { Task, TaskInput, TaskPriority, TaskRepeat, TaskStatus } from "@/types/task";
 
@@ -39,6 +40,8 @@ export default function TaskDialog({ task, onClose, onSave, onDelete }: Props) {
   const [description, setDescription] = useState("");
   const [repeat, setRepeat] = useState<TaskRepeat>("");
   const [startDate, setStartDate] = useState("");
+  // 三点見積もり（FN0602-BR16）。楽観・最頻・悲観の日数（入力欄の文字）
+  const [estimate, setEstimate] = useState<[string, string, string]>(["", "", ""]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -50,15 +53,19 @@ export default function TaskDialog({ task, onClose, onSave, onDelete }: Props) {
       setDescription(task.description);
       setRepeat(task.repeat ?? "");
       setStartDate(task.startDate ?? "");
+      setEstimate(task.estimate ? [String(task.estimate[0]), String(task.estimate[1]), String(task.estimate[2])] : ["", "", ""]);
       setSaving(false);
     }
   }, [task]);
 
+  const parsedEstimate = parseEstimate(estimate);
   const invalid = !title.trim()
     ? "タイトルを入力してください"
     : title.trim().length > TITLE_MAX
       ? `タイトルは ${TITLE_MAX} 文字までです`
-      : "";
+      : parsedEstimate.error
+        ? `見積もり: ${parsedEstimate.error}`
+        : "";
 
   const save = async () => {
     if (!task || invalid || saving) {
@@ -73,6 +80,7 @@ export default function TaskDialog({ task, onClose, onSave, onDelete }: Props) {
       description,
       repeat,
       startDate,
+      estimate: parsedEstimate.value,
     });
     if (!saved) {
       setSaving(false);
@@ -262,6 +270,42 @@ export default function TaskDialog({ task, onClose, onSave, onDelete }: Props) {
             </select>
             {repeat && <p className="mt-1 text-xs text-muted-foreground">完了にすると、次の回のタスクを作ります</p>}
           </div>
+        </div>
+
+        <div>
+          <span className="mb-1.5 block text-sm font-medium">見積もり（日数）</span>
+          <div role="group" aria-label="三点見積もり" className="grid grid-cols-3 gap-2">
+            {(["楽観", "最頻", "悲観"] as const).map((label, index) => (
+              <label key={label} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="shrink-0">{label}</span>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step={0.5}
+                  value={estimate[index]}
+                  onChange={(e) =>
+                    setEstimate((current) => {
+                      const next: [string, string, string] = [...current];
+                      next[index] = e.target.value;
+                      return next;
+                    })
+                  }
+                  className="min-w-0 flex-1"
+                />
+              </label>
+            ))}
+          </div>
+          <p className={twMerge("mt-1 text-xs", parsedEstimate.error ? "text-destructive" : "text-muted-foreground")}>
+            {parsedEstimate.error ||
+              (parsedEstimate.value.length === 3
+                ? `${estimateText({
+                    expected: expectedOf(parsedEstimate.value),
+                    low: parsedEstimate.value[0],
+                    high: parsedEstimate.value[2],
+                  })}。WBS では親に子の合計を出します`
+                : "うまくいけば・ふつうは・悪ければ何日かかるか。WBS で期待値と幅を出します")}
+          </p>
         </div>
 
         <div>

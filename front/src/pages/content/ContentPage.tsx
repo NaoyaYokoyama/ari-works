@@ -373,7 +373,7 @@ export default function ContentPage({ kind }: Props) {
 
 
   // 本文の書き換え（書式のボタン・キー・画像・ari:// のリンク。FN0404）
-  const { runCommand, insertDiagramCode, addImages, editorAreaHandlers } = useContentEditor({
+  const { runCommand, insertDiagramCode, addImages, makeTasks, editorAreaHandlers } = useContentEditor({
     kind,
     enabled: !!selected && mode !== "preview",
     codeMirrorEditor: vimEditor || visualEditor,
@@ -569,6 +569,7 @@ export default function ContentPage({ kind }: Props) {
                 onCommand={runCommand}
                 onImages={(files) => void addImages(files)}
                 onDiagramGuide={() => setDiagramGuideOpen(true)}
+                onTasks={() => selected && void makeTasks(selected)}
               />
             )}
 

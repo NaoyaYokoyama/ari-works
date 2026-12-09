@@ -15,13 +15,21 @@ pub struct TaskRequest {
     pub status: Option<String>,
     pub repeat: Option<String>,
     pub start_date: Option<String>,
+    // 三点見積もり（楽観・最頻・悲観の日数。FN0602-BR16）。空の配列で消す
+    pub estimate: Option<Vec<f64>>,
     // 作るときだけ（WBS の子として作る。FN0602-BR14）
     pub parent_id: Option<String>,
 }
 
 impl TaskRequest {
-    pub fn input(self) -> TaskInput {
-        TaskInput {
+    pub fn input(self) -> Result<TaskInput, String> {
+        let estimate = match self.estimate.as_deref() {
+            None => None,
+            Some([]) => Some(None),
+            Some(&[o, m, p]) => Some(Some([o, m, p])),
+            Some(_) => return Err("見積もりは 楽観・最頻・悲観 の 3 つで入れてください".into()),
+        };
+        Ok(TaskInput {
             title: self.title,
             description: self.description,
             priority: self.priority,
@@ -29,8 +37,9 @@ impl TaskRequest {
             status: self.status,
             repeat: self.repeat,
             start_date: self.start_date,
+            estimate,
             parent_id: self.parent_id,
-        }
+        })
     }
 }
 

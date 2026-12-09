@@ -21,8 +21,13 @@ export interface Task {
   parentId: string;
   startDate: string;
   wbsOrder: number;
+  // 三点見積もり（FN0602-BR16）。楽観・最頻・悲観の日数。入れていなければ null
+  estimate: [number, number, number] | null;
 }
 
 export type TaskInput = Partial<
   Pick<Task, "title" | "description" | "priority" | "dueDate" | "status" | "repeat" | "startDate" | "parentId">
->;
+> & {
+  // 三点見積もり。空の配列で消す
+  estimate?: [number, number, number] | [];
+};

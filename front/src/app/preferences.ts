@@ -105,7 +105,21 @@ export type Preferences = {
   pomodoro: PomodoroSettings;
   // Note・Wiki の書き方（FN0404-BR11）
   editorStyle: EditorStyle;
+  // Note・Wiki の左の一覧の幅（FN0401-BR19）
+  contentSidebarWidth: ContentSidebarWidth;
+  // Tool の一覧に出さない道具の id（FN1001-BR08。pages/tool/toolList.ts の TOOLS）
+  hiddenTools: string[];
 };
+
+export type ContentSidebarWidth = "narrow" | "normal" | "wide" | "wider";
+
+// Note・Wiki の左の一覧の幅（px）
+export const CONTENT_SIDEBAR_WIDTHS: { value: ContentSidebarWidth; label: string; px: number }[] = [
+  { value: "narrow", label: "狭い", px: 224 },
+  { value: "normal", label: "標準", px: 256 },
+  { value: "wide", label: "広い", px: 320 },
+  { value: "wider", label: "とても広い", px: 400 },
+];
 
 export const DEFAULT_PREFERENCES: Preferences = {
   fontSize: "normal",
@@ -128,6 +142,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pomodoro: DEFAULT_POMODORO,
   // 初めて使う人は見たまま。前の版から使っている人は read() で markdown にする
   editorStyle: "visual",
+  contentSidebarWidth: "normal",
+  hiddenTools: [],
 };
 
 function sanitizePomodoro(value: unknown): PomodoroSettings {
@@ -299,6 +315,10 @@ function sanitize(value: unknown): Preferences {
     pomodoro: sanitizePomodoro(input.pomodoro),
     // 書き方を選ぶ前の版で保存した設定（今まで使っていた人）は Markdown のまま
     editorStyle: input.editorStyle === "visual" ? "visual" : "markdown",
+    contentSidebarWidth: pick("contentSidebarWidth", CONTENT_SIDEBAR_WIDTHS.map((width) => width.value)),
+    hiddenTools: Array.isArray(input.hiddenTools)
+      ? [...new Set(input.hiddenTools.filter((id): id is string => typeof id === "string"))].slice(0, 100)
+      : [],
   };
 }
 

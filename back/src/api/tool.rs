@@ -13,6 +13,7 @@ use crate::{
     service::{
         auth,
         scan::{self, ScanError},
+        tool_page::{self, ToolPage},
     },
 };
 
@@ -69,6 +70,32 @@ pub async fn scan(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "文字を読み取れませんでした",
             ))
+        }
+    }
+}
+
+#[derive(Deserialize)]
+pub struct ToolPagesQuery {
+    pub tool: String,
+}
+
+// 道具で残した Wiki・Note（道具の形のものだけ。FN1001-BR05）
+pub async fn pages(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<ToolPagesQuery>,
+) -> Result<Json<Vec<ToolPage>>, ApiError> {
+    let conn = connection::connect();
+    let user = auth::get_login_user(&conn, &state, &headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    match tool_page::find(&conn, &user.user_id, &query.tool) {
+        None => Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "道具の名前が正しくありません",
+        )),
+        Some(Ok(pages)) => Ok(Json(pages)),
+        Some(Err(e)) => {
+            crate::elog!("tool pages error: {e:?}");
+            Err(StatusCode::INTERNAL_SERVER_ERROR.into())
         }
     }
 }

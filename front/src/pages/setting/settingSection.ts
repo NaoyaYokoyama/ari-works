@@ -22,6 +22,7 @@ import {
   SquareTerminal,
   UserRound,
   Users,
+  Wrench,
 } from "lucide-react";
 
 import { hasPermission, type LoginUser, type Permission } from "@/app/AppContext";
@@ -80,7 +81,14 @@ const settingSections = [
     label: "操作",
     icon: MousePointerClick,
     group: "表示と操作",
-    keywords: "起動 最初 開く 画面 前回 エディタ 編集 プレビュー 分割 削除 確認 ゴミ箱 隠しファイル ドット プレビュー 右 中身 ボタン 説明 ヒント ツールチップ タスク 期限 通知 お知らせ WBS ガント",
+    keywords: "起動 最初 開く 画面 前回 エディタ 編集 プレビュー 分割 削除 確認 ゴミ箱 隠しファイル ドット プレビュー 右 中身 ボタン 説明 ヒント ツールチップ タスク 期限 通知 お知らせ WBS ガント 一覧 幅 サイドバー",
+  },
+  {
+    id: "tools",
+    label: "Tool",
+    icon: Wrench,
+    group: "表示と操作",
+    keywords: "道具 ツール 表示 非表示 隠す 出す 選ぶ 一覧 ポモドーロ PDF QR ステークホルダー リスク 課題 ロジックツリー 意思決定 プロジェクト 時報",
   },
   {
     id: "shortcuts",

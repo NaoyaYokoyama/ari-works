@@ -11,6 +11,8 @@ pub const TITLE_MAX: usize = 100;
 pub const DESCRIPTION_MAX: usize = 10_000;
 // WBS の深さの上限（一番上が 1。FN0602-BR14）
 pub const WBS_DEPTH_MAX: usize = 5;
+// 三点見積もりの日数の上限（FN0602-BR16）
+pub const ESTIMATE_MAX: f64 = 9999.0;
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -30,6 +32,8 @@ pub struct Task {
     pub parent_id: String,
     pub start_date: String,
     pub wbs_order: i64,
+    // 三点見積もり（FN0602-BR16）。楽観・最頻・悲観の日数。入れていなければ空
+    pub estimate: Option<[f64; 3]>,
 }
 
 // 画面から送るもの（作る・変える）。変えないものは None
@@ -42,6 +46,8 @@ pub struct TaskInput {
     pub status: Option<String>,
     pub repeat: Option<String>,
     pub start_date: Option<String>,
+    // 三点見積もり（楽観・最頻・悲観）。Some(None) で消す
+    pub estimate: Option<Option<[f64; 3]>>,
     // 作るときだけ使う（親を変えるのは move_in_wbs）
     pub parent_id: Option<String>,
 }
@@ -60,7 +66,8 @@ impl From<rusqlite::Error> for TaskError {
 }
 
 const SELECT: &str = "SELECT task_id, title, description, priority, due_date, status, sort_order,
-    created_at, updated_at, completed_at, repeat, parent_id, start_date, wbs_order FROM task";
+    created_at, updated_at, completed_at, repeat, parent_id, start_date, wbs_order,
+    estimate_optimistic, estimate_likely, estimate_pessimistic FROM task";
 
 fn to_task(row: &rusqlite::Row) -> rusqlite::Result<Task> {
     Ok(Task {
@@ -78,6 +85,10 @@ fn to_task(row: &rusqlite::Row) -> rusqlite::Result<Task> {
         parent_id: row.get(11)?,
         start_date: row.get(12)?,
         wbs_order: row.get(13)?,
+        estimate: match (row.get(14)?, row.get(15)?, row.get(16)?) {
+            (Some(o), Some(m), Some(p)) => Some([o, m, p]),
+            _ => None,
+        },
     })
 }
 
@@ -131,6 +142,19 @@ fn validate(input: &TaskInput) -> Result<(), TaskError> {
     if bad_date(&input.start_date) {
         return invalid("開始日が正しくありません");
     }
+    if let Some(Some([o, m, p])) = input.estimate {
+        if [o, m, p]
+            .iter()
+            .any(|days| !days.is_finite() || *days < 0.0 || *days > ESTIMATE_MAX)
+        {
+            return invalid(&format!(
+                "見積もりの日数は 0〜{ESTIMATE_MAX} で入れてください"
+            ));
+        }
+        if !(o <= m && m <= p) {
+            return invalid("見積もりは 楽観 ≦ 最頻 ≦ 悲観 になるように入れてください");
+        }
+    }
     Ok(())
 }
 
@@ -175,6 +199,7 @@ pub fn create(conn: &Connection, user_id: &str, input: TaskInput) -> Result<Task
             )));
         }
     }
+    let estimate = input.estimate.flatten();
     let task_id = format!("tk_{}", uuid::Uuid::new_v4().simple());
     let order = top_order(conn, user_id, &status)?;
     // WBS では同じ親の一番下
@@ -185,8 +210,9 @@ pub fn create(conn: &Connection, user_id: &str, input: TaskInput) -> Result<Task
     )?;
     conn.execute(
         "INSERT INTO task (task_id, user_id, title, description, priority, due_date, status, sort_order, repeat, completed_at,
-           parent_id, start_date, wbs_order)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, CASE WHEN ?7 = 'done' THEN CURRENT_TIMESTAMP ELSE '' END, ?10, ?11, ?12)",
+           parent_id, start_date, wbs_order, estimate_optimistic, estimate_likely, estimate_pessimistic)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, CASE WHEN ?7 = 'done' THEN CURRENT_TIMESTAMP ELSE '' END, ?10, ?11, ?12,
+           ?13, ?14, ?15)",
         params![
             task_id,
             user_id,
@@ -200,6 +226,9 @@ pub fn create(conn: &Connection, user_id: &str, input: TaskInput) -> Result<Task
             parent_id,
             input.start_date.unwrap_or_default(),
             wbs_order,
+            estimate.map(|e| e[0]),
+            estimate.map(|e| e[1]),
+            estimate.map(|e| e[2]),
         ],
     )?;
     find(conn, user_id, &task_id)
@@ -260,6 +289,7 @@ fn spawn_next(conn: &Connection, user_id: &str, task: &Task) -> Result<(), TaskE
             status: Some("todo".into()),
             repeat: Some(task.repeat.clone()),
             start_date: None,
+            estimate: None,
             parent_id: Some(task.parent_id.clone()),
         },
     )?;
@@ -279,6 +309,7 @@ pub fn update(
 ) -> Result<Task, TaskError> {
     validate(&input)?;
     let current = find(conn, user_id, task_id)?;
+    let estimate = input.estimate.unwrap_or(current.estimate);
     let status = input.status.clone().unwrap_or(current.status.clone());
     let order = if status != current.status {
         top_order(conn, user_id, &status)?
@@ -287,7 +318,7 @@ pub fn update(
     };
     conn.execute(
         "UPDATE task SET title = ?3, description = ?4, priority = ?5, due_date = ?6, status = ?7, sort_order = ?8, repeat = ?9,
-           start_date = ?10,
+           start_date = ?10, estimate_optimistic = ?11, estimate_likely = ?12, estimate_pessimistic = ?13,
            completed_at = CASE WHEN ?7 <> 'done' THEN '' WHEN completed_at = '' THEN CURRENT_TIMESTAMP ELSE completed_at END,
            updated_at = CURRENT_TIMESTAMP
          WHERE task_id = ?1 AND user_id = ?2",
@@ -302,6 +333,9 @@ pub fn update(
             order,
             input.repeat.unwrap_or(current.repeat),
             input.start_date.unwrap_or(current.start_date),
+            estimate.map(|e| e[0]),
+            estimate.map(|e| e[1]),
+            estimate.map(|e| e[2]),
         ],
     )?;
     let task = find(conn, user_id, task_id)?;
@@ -507,6 +541,51 @@ mod tests {
             .iter()
             .map(|id| find(conn, "u1", id).unwrap().title)
             .collect()
+    }
+
+    #[test]
+    fn estimate_set_keep_and_clear() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn);
+        let task = create(
+            &conn,
+            "u1",
+            TaskInput {
+                estimate: Some(Some([1.0, 2.5, 6.0])),
+                ..input("a")
+            },
+        )
+        .unwrap();
+        assert_eq!(task.estimate, Some([1.0, 2.5, 6.0]));
+        // 送らなければそのまま
+        let task = update(&conn, "u1", &task.task_id, input("b")).unwrap();
+        assert_eq!(task.estimate, Some([1.0, 2.5, 6.0]));
+        // 楽観 ≦ 最頻 ≦ 悲観 でなければ断る
+        for bad in [[3.0, 2.0, 6.0], [1.0, 2.0, -1.0], [1.0, 2.0, f64::NAN]] {
+            assert!(matches!(
+                update(
+                    &conn,
+                    "u1",
+                    &task.task_id,
+                    TaskInput {
+                        estimate: Some(Some(bad)),
+                        ..Default::default()
+                    }
+                ),
+                Err(TaskError::Invalid(_))
+            ));
+        }
+        let task = update(
+            &conn,
+            "u1",
+            &task.task_id,
+            TaskInput {
+                estimate: Some(None),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(task.estimate, None);
     }
 
     #[test]

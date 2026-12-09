@@ -2,6 +2,7 @@ import type { ClipboardEvent, DragEvent, KeyboardEvent, RefObject } from "react"
 
 import { uploadContentImage } from "@/api/contentImage";
 import { getNote } from "@/api/note";
+import { createTask, notifyTasksChanged } from "@/api/task";
 import { getWiki } from "@/api/wiki";
 import { useApp } from "@/app/AppContext";
 import { type AriLink, ariLinkLabel, parseAriLink, toAriLink } from "@/lib/ariLink";
@@ -11,6 +12,7 @@ import { compressImage, DEFAULT_COMPRESS } from "@/lib/imageCompress";
 import type { ContentKind } from "@/pages/content/contentKinds";
 import { insertImages, insertMermaid, type MarkdownCommandId, runMarkdownCommand } from "@/pages/content/markdown/commands";
 import { type MarkdownEditorHandle, textareaHandle } from "@/pages/content/markdown/editorHandle";
+import { TASK_LINES_MAX, taskTitlesIn } from "@/pages/content/markdown/taskLines";
 import { isShortcut, SHORTCUT, type Shortcut } from "@/shortcut/shortcut";
 
 // 本文の書式のキー（FN0404-BR04）
@@ -61,6 +63,44 @@ export function useContentEditor({ kind, enabled, codeMirrorEditor, codeMirrorHa
       return;
     }
     handle.apply(change);
+  };
+
+  // 選んだ行（選んでいなければカーソルの行）をタスクにする（FN0404-BR13）。メモにこのページへのリンクを入れる
+  const makeTasks = async (page: { id: string; title: string }) => {
+    const handle = enabled ? editorHandle() : null;
+    if (!handle) {
+      return;
+    }
+    const titles = taskTitlesIn(handle.read());
+    if (titles.length === 0) {
+      showMessage("info", "タスクにする行を選んでください（空の行・済んだ行・表の行は使いません）");
+      return;
+    }
+    if (titles.length > TASK_LINES_MAX) {
+      showMessage("error", `一度にタスクにできるのは ${TASK_LINES_MAX} 行までです（${titles.length} 行を選んでいます）`);
+      return;
+    }
+    const description = `${kind.label}「${page.title}」から\n${toAriLink({ kind: kind.kind, id: page.id })}`;
+    let created = 0;
+    try {
+      for (const title of titles) {
+        await createTask({ title, description });
+        created += 1;
+      }
+      showMessage(
+        "info",
+        created === 1 ? `タスク「${titles[0]}」を作りました` : `${created} 件をタスクにしました`,
+      );
+    } catch (error) {
+      showMessage(
+        "error",
+        errorMessage(error, created ? `${created} 件を作ったところで止まりました` : "タスクを作れませんでした"),
+      );
+    } finally {
+      if (created) {
+        notifyTasksChanged();
+      }
+    }
   };
 
   // 図の書き方の手引き（FN0404-BR12）の例を、カーソルの所に入れる
@@ -191,5 +231,5 @@ export function useContentEditor({ kind, enabled, codeMirrorEditor, codeMirrorHa
     },
   };
 
-  return { runCommand, insertDiagramCode, addImages, editorAreaHandlers };
+  return { runCommand, insertDiagramCode, addImages, makeTasks, editorAreaHandlers };
 }

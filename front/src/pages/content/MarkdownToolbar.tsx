@@ -9,6 +9,7 @@ import {
   Link,
   List,
   ListOrdered,
+  ListPlus,
   ListTodo,
   type LucideIcon,
   Minus,
@@ -64,9 +65,11 @@ type Props = {
   onImages: (files: File[]) => void;
   // 図の書き方の手引きを開く（FN0404-BR12）
   onDiagramGuide: () => void;
+  // 選んだ行をタスクにする（FN0404-BR13）
+  onTasks: () => void;
 };
 
-export default function MarkdownToolbar({ onCommand, onImages, onDiagramGuide }: Props) {
+export default function MarkdownToolbar({ onCommand, onImages, onDiagramGuide, onTasks }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const hints = useHintsEnabled();
   // 図のテンプレートのメニューを開く位置（FN0404-BR09）
@@ -112,6 +115,19 @@ export default function MarkdownToolbar({ onCommand, onImages, onDiagramGuide }:
                 className={BUTTON}
               >
                 <Workflow size={16} />
+              </button>
+            </Hint>
+          )}
+          {index === 2 && (
+            <Hint title="タスクにする" text="選んだ行（選んでいなければカーソルの行）を、1 行ずつ自分のタスクにします。議事録の ToDo・ふりかえりの Try などに。メモにこのページへのリンクが入ります">
+              <button
+                type="button"
+                title={hints ? undefined : "選んだ行をタスクにする"}
+                aria-label="選んだ行をタスクにする"
+                onClick={onTasks}
+                className={BUTTON}
+              >
+                <ListPlus size={16} />
               </button>
             </Hint>
           )}

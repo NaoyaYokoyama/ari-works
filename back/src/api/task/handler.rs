@@ -48,7 +48,10 @@ pub async fn create_task(
     Json(request): Json<TaskRequest>,
 ) -> Result<Json<Task>, ApiError> {
     let (conn, user_id) = login(&state, &headers)?;
-    task::create(&conn, &user_id, request.input())
+    let input = request
+        .input()
+        .map_err(|message| ApiError::new(StatusCode::BAD_REQUEST, message))?;
+    task::create(&conn, &user_id, input)
         .map(Json)
         .map_err(to_error)
 }
@@ -60,7 +63,10 @@ pub async fn update_task(
 ) -> Result<Json<Task>, ApiError> {
     let (conn, user_id) = login(&state, &headers)?;
     let task_id = request.task_id.clone();
-    task::update(&conn, &user_id, &task_id, request.input())
+    let input = request
+        .input()
+        .map_err(|message| ApiError::new(StatusCode::BAD_REQUEST, message))?;
+    task::update(&conn, &user_id, &task_id, input)
         .map(Json)
         .map_err(to_error)
 }
