@@ -1,0 +1,2 @@
+# 実行ファイルに埋め込む本文・SQL は、Windows で組み立てても LF のまま（CRLF にすると Note・Wiki のテンプレートが開いただけで未保存になる）
+back/src/data/** text eol=lf

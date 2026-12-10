@@ -179,6 +179,8 @@ fn ensure_set(
             if existing.iter().any(|item| item.as_str() == *title) {
                 continue;
             }
+            // Windows で組み立てると git が改行を CRLF にして埋め込むことがあるため、LF にそろえる
+            let body = body.replace("\r\n", "\n");
             let id = match kind {
                 Kind::Note => {
                     let id = generate_note_id();

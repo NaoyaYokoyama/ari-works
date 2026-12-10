@@ -44,6 +44,10 @@ export type ContentKind = {
   addFavorite: (id: string) => Promise<{ data: { favoriteId: string } }>;
 };
 
+// 改行を LF にそろえる。エディタ（CodeMirror）は開いたときに CRLF を LF にするため、
+// そろえないと Windows の改行の入った本文（Windows で作った配布物のテンプレートなど）は開いただけで「未保存」になる
+const unifyNewlines = (text: string) => text.replace(/\r\n?/g, "\n");
+
 export const NOTE: ContentKind = {
   kind: "note",
   label: "Note",
@@ -60,7 +64,7 @@ export const NOTE: ContentKind = {
     })),
   get: async (id) => {
     const note = await getNote(id);
-    return { ...note, id: note.noteId };
+    return { ...note, id: note.noteId, content: unifyNewlines(note.content) };
   },
   create: async (title) => {
     const note = await createNote(title);
@@ -88,7 +92,7 @@ export const WIKI: ContentKind = {
     })),
   get: async (id) => {
     const wiki = await getWiki(id);
-    return { ...wiki, id: wiki.wikiId };
+    return { ...wiki, id: wiki.wikiId, content: unifyNewlines(wiki.content) };
   },
   create: async (title) => {
     const wiki = await createWiki(title);
