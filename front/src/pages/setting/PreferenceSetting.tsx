@@ -32,6 +32,7 @@ import {
 } from "@/pages/setting/SettingPanel";
 import { TOOLS } from "@/pages/tool/toolList";
 import { SHORTCUT, shortcutLabel } from "@/shortcut/shortcut";
+import { useVimSettings } from "@/vim/vimSettings";
 
 const THEMES: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: "light", label: "ライト", icon: Sun },
@@ -171,6 +172,9 @@ export function BehaviorSetting() {
   const { user } = useApp();
   // エディタの表示は Note・Wiki の画面でも切り替えるため、開いたときの値を出す
   const [editorMode, setMode] = useState(getEditorMode);
+  // 見たまま書くときは分割が無い（Note・Wiki の画面では編集になる。FN0404-BR11）。Vim のエディタは分割を使える
+  const vimSettings = useVimSettings();
+  const visualEditor = !(vimSettings.enabled && vimSettings.editor) && preferences.editorStyle === "visual";
   const keys: (keyof Preferences)[] = [
     "startPage",
     "editorStyle",
@@ -238,8 +242,8 @@ export function BehaviorSetting() {
         >
           <Segmented
             label="開いたときの表示"
-            value={editorMode}
-            options={EDITOR_MODES}
+            value={visualEditor && editorMode === "live" ? "edit" : editorMode}
+            options={visualEditor ? EDITOR_MODES.filter((mode) => mode.value !== "live") : EDITOR_MODES}
             onChange={(value) => {
               setMode(value);
               setEditorMode(value);
