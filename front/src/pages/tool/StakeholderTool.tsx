@@ -49,7 +49,7 @@ export default function StakeholderTool() {
 
       <section aria-label="関わる人" className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold">関わる人（{named.length} 人）</h2>
+          <h2 className="text-sm font-semibold">関わる人・部署（{named.length} 件）</h2>
           <span className="ml-auto" />
           <LoadFromContent tool="stakeholder" onLoad={doc.load} missing="「関わる人」の表" />
           <ClearButton disabled={people.length === 0} onClear={doc.clear} />
@@ -73,7 +73,7 @@ export default function StakeholderTool() {
                 />
               </div>
               <RemoveButton
-                label={`${person.name || `${index + 1} 人目`}を消す`}
+                label={`${person.name || `${index + 1} 件目`}を消す`}
                 title="この人を消す"
                 onClick={() => rows.remove(person.id)}
                 className="mt-5"

@@ -121,8 +121,8 @@ export default function DecisionTool() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label="選択肢を足す"
-                    title={`選択肢を足す（${OPTIONS_MAX} つまで）`}
+                    aria-label="選択肢を追加"
+                    title={`選択肢を追加（${OPTIONS_MAX} つまで）`}
                     disabled={decision.options.length >= OPTIONS_MAX}
                     onClick={() => update({ options: [...decision.options, { id: newId(), name: "" }] })}
                   >
@@ -207,7 +207,7 @@ export default function DecisionTool() {
           onClick={() => update({ criteria: [...decision.criteria, { id: newId(), name: "", weight: 3, scores: {} }] })}
         >
           <Plus size={15} />
-          評価軸を足す
+          評価軸を追加
         </Button>
         <p className="text-xs text-muted-foreground">
           点は 1〜5（5 がいちばん良い）。合計 = 重み × 点 の和で、いちばん大きいものに色を付けます。数字は目安なので、最後は話し合って決めます

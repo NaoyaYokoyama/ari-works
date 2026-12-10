@@ -133,7 +133,7 @@ export default function RiskTool() {
         })}
         <Button variant="secondary" onClick={() => rows.append(newRisk(newId()))} className="self-start">
           <Plus size={15} />
-          リスクを足す
+          リスクを追加
         </Button>
       </section>
 

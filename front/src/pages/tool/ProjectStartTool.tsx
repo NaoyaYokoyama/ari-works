@@ -6,12 +6,13 @@ import { useApp } from "@/app/AppContext";
 import { useGuardedNavigate } from "@/app/useGuardedNavigate";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
-import Select from "@/components/common/Select";
 import Spinner from "@/components/common/Spinner";
 import { ariLinkTarget } from "@/lib/ariLink";
 import { errorMessage } from "@/lib/format";
 import { WIKI } from "@/pages/content/contentKinds";
 import { fillTemplate, TEMPLATE_FOLDER } from "@/pages/content/contentTemplates";
+import { buildTree } from "@/pages/content/contentTree";
+import PlaceField from "@/pages/content/PlaceField";
 import type { ContentFolders } from "@/types/contentFolder";
 
 // 「テンプレート」の中の、写すページを入れるフォルダ（サーバーの service/content_template.rs の PROJECT_FOLDER）
@@ -24,28 +25,6 @@ type Template = { id: string; title: string };
 // 本文・タイトルの {{プロジェクト}} をプロジェクトの名前に、{{日付}} などを今日にする
 const fill = (text: string, project: string) => fillTemplate(text.replaceAll("{{プロジェクト}}", project));
 
-// フォルダの場所（「親 / 子」）。「テンプレート」の中は出さない
-function folderChoices(data: ContentFolders) {
-  const byId = new Map(data.folders.map((folder) => [folder.folderId, folder]));
-  const pathOf = (folderId: string): string[] | null => {
-    const names: string[] = [];
-    let current = byId.get(folderId);
-    while (current) {
-      names.unshift(current.name);
-      if (!current.parentId) {
-        return current.name === TEMPLATE_FOLDER ? null : names;
-      }
-      current = byId.get(current.parentId);
-    }
-    return names;
-  };
-  return data.folders
-    .map((folder) => ({ id: folder.folderId, path: pathOf(folder.folderId) }))
-    .filter((item): item is { id: string; path: string[] } => item.path !== null)
-    .map((item) => ({ id: item.id, label: item.path.join(" / ") }))
-    .sort((a, b) => a.label.localeCompare(b.label, "ja"));
-}
-
 // プロジェクトを始める（FN1015）。プロジェクトの名前の Wiki のフォルダを作り、
 // 「テンプレート」→「プロジェクト」フォルダの Wiki をまとめて写す。写すページはそのフォルダの中を直せば変わる（だれでも直せる）
 export default function ProjectStartTool() {
@@ -57,6 +36,7 @@ export default function ProjectStartTool() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<{ name: string; firstId: string } | null>(null);
 
@@ -89,7 +69,12 @@ export default function ProjectStartTool() {
     void reload();
   }, [reload]);
 
-  const choices = useMemo(() => (data ? folderChoices(data) : []), [data]);
+  const tree = useMemo(() => buildTree(data), [data]);
+  // 「テンプレート」フォルダ（と中）には作らない
+  const hidden = useMemo(
+    () => (data?.folders ?? []).filter((folder) => !folder.parentId && folder.name === TEMPLATE_FOLDER).map((folder) => folder.folderId),
+    [data],
+  );
 
   const openWiki = (id: string) => {
     const target = ariLinkTarget({ kind: "wiki", id });
@@ -163,21 +148,19 @@ export default function ProjectStartTool() {
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <label className="flex max-w-md flex-col gap-1 text-xs text-muted-foreground">
-          作る場所
-          <Select
-            value={parentId}
-            onChange={(event) => setParentId(event.target.value)}
-            className="h-9"
-          >
-            <option value="">Wiki の一番上</option>
-            {choices.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {choice.label}
-              </option>
-            ))}
-          </Select>
-        </label>
+        <div className="max-w-md">
+          <PlaceField
+            tree={tree}
+            folderId={parentId}
+            picking={picking}
+            hidden={hidden}
+            onPick={() => setPicking((open) => !open)}
+            onChoose={(folderId) => {
+              setParentId(folderId);
+              setPicking(false);
+            }}
+          />
+        </div>
       </section>
 
       <section aria-label="入れるページ" className="flex flex-col gap-2">

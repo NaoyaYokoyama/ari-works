@@ -6,19 +6,21 @@ import Button from "@/components/common/Button";
 import { ancestors, type Tree } from "@/pages/content/contentTree";
 
 // 作る場所（FN0401-BR19・FN0403-BR12）。「一番上 › 議事録 › 2026」のように出し、「変更」でフォルダの木から選ぶ。
-// Note・Wiki を作るときとフォルダを作るときに使う
+// Note・Wiki を作るとき・フォルダを作るとき・プロジェクトを始める（FN1015）で使う。hidden のフォルダ（と中）は選べない
 export default function PlaceField({
   tree,
   folderId,
   picking,
   onPick,
   onChoose,
+  hidden = [],
 }: {
   tree: Tree;
   folderId: string;
   picking: boolean;
   onPick: () => void;
   onChoose: (folderId: string) => void;
+  hidden?: string[];
 }) {
   const names = ancestors(tree, folderId)
     .reverse()
@@ -42,16 +44,26 @@ export default function PlaceField({
           変更
         </Button>
       </div>
-      {picking && <PlacePicker key={folderId} tree={tree} initial={folderId} onChoose={onChoose} />}
+      {picking && <PlacePicker key={folderId} tree={tree} initial={folderId} hidden={hidden} onChoose={onChoose} />}
     </div>
   );
 }
 
 // 作る場所を選ぶ一覧。パンくずで上へ戻り、フォルダを押すと中へ入る。「ここに作る」で決める
-function PlacePicker({ tree, initial, onChoose }: { tree: Tree; initial: string; onChoose: (folderId: string) => void }) {
+function PlacePicker({
+  tree,
+  initial,
+  hidden,
+  onChoose,
+}: {
+  tree: Tree;
+  initial: string;
+  hidden: string[];
+  onChoose: (folderId: string) => void;
+}) {
   const [current, setCurrent] = useState(initial);
   const crumbs = ancestors(tree, current).reverse();
-  const children = tree.childFolders.get(current) ?? [];
+  const children = (tree.childFolders.get(current) ?? []).filter((folder) => !hidden.includes(folder.folderId));
   return (
     <div className="mt-2 rounded-md border border-border text-sm">
       <nav aria-label="選んでいる場所" className="flex flex-wrap items-center gap-0.5 border-b border-border px-2 py-1.5 text-xs">

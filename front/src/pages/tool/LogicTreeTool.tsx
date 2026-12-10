@@ -215,7 +215,7 @@ export default function LogicTreeTool() {
             onClick={() => insertAfter(tree.lines.length - 1, tree.lines[tree.lines.length - 1]?.depth ?? 1)}
           >
             <Plus size={14} />
-            行を足す
+            行を追加
           </Button>
           <p className="text-xs text-muted-foreground">
             <Kbd>Enter</Kbd> で次の行、<Kbd>Tab</Kbd>・<Kbd>Shift+Tab</Kbd> で右へ・左へ（子もいっしょに）、

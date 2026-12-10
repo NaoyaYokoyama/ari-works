@@ -80,7 +80,7 @@ export default function ChimeTool() {
 
       {sorted.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-          まだありません。「時刻を足す」で、知らせる時刻を決めます（例: 12:00「昼休み」、17:30「日報を書く」）
+          まだありません。「時刻を追加」で、知らせる時刻を決めます（例: 12:00「昼休み」、17:30「日報を書く」）
         </p>
       ) : (
         <ul className="flex flex-col gap-2" aria-label="時報の一覧">
@@ -172,7 +172,7 @@ export default function ChimeTool() {
       <div>
         <Button variant="secondary" onClick={add}>
           <Plus size={16} />
-          時刻を足す
+          時刻を追加
         </Button>
       </div>
     </div>
