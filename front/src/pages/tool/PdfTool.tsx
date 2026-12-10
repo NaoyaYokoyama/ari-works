@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, FileText, FileUp, FolderInput, Monitor, Trash2 } from "lucide-react";
 import { degrees, PDFDocument } from "pdf-lib";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { useApp } from "@/app/AppContext";
 import Button from "@/components/common/Button";
@@ -9,6 +9,7 @@ import Input from "@/components/common/Input";
 import Select from "@/components/common/Select";
 import { formatSize } from "@/lib/fileType";
 import { errorMessage } from "@/lib/format";
+import FileDropArea from "@/pages/tool/FileDropArea";
 import FolderFileDialog from "@/pages/tool/FolderFileDialog";
 import { parsePageRange } from "@/pages/tool/pdfPages";
 import { useToolSave } from "@/pages/tool/useToolSave";
@@ -47,10 +48,8 @@ export default function PdfTool() {
   const [items, setItems] = useState<Item[]>([]);
   const [name, setName] = useState("まとめた.pdf");
   const [busy, setBusy] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
   const [picking, setPicking] = useState(false);
   const { toFolder, toPc, dialogs, notice } = useToolSave();
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const add = async (files: File[]) => {
     const pdfs = files.filter((file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name));
@@ -162,58 +161,14 @@ export default function PdfTool() {
         PDF を合わせる・ページを抜き出す・回すことができます。この画面の中で作り、外のサイトには送りません（Folder に保存したものだけ ari-works に入ります）
       </p>
 
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => setPicking(true)}
-        onKeyDown={(event) => {
-          if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-            event.preventDefault();
-            setPicking(true);
-          }
-        }}
-        onDragOver={(event) => {
-          if (event.dataTransfer.types.includes("Files")) {
-            event.preventDefault();
-            setDragOver(true);
-          }
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragOver(false);
-          void add([...event.dataTransfer.files]);
-        }}
-        className={
-          "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-sm text-muted-foreground hover:bg-accent/40 " +
-          (dragOver ? "border-brand bg-brand/5 text-brand" : "border-border")
-        }
-      >
-        <FileUp size={24} />
-        押して ari-works の Folder から選ぶか、PDF をここに落とします（いくつでも）
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={(event) => {
-            event.stopPropagation();
-            inputRef.current?.click();
-          }}
-        >
-          <Monitor size={14} />
-          PC から選ぶ
-        </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="application/pdf,.pdf"
-          multiple
-          hidden
-          onChange={(event) => {
-            void add([...(event.target.files ?? [])]);
-            event.target.value = "";
-          }}
-        />
-      </div>
+      <FileDropArea
+        icon={FileUp}
+        text="PDF をここに落とすか、下のボタンで選びます（いくつでも）"
+        accept="application/pdf,.pdf"
+        multiple
+        onFiles={(files) => void add(files)}
+        onPickFromFolder={() => setPicking(true)}
+      />
 
       {items.length > 0 && (
         <>

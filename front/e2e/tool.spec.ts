@@ -111,7 +111,7 @@ test("Folder のファイルの文字コードを調べる", async ({ page }) =>
   await expect(page.getByRole("row", { name: /取引先一覧\.csv/ })).toBeVisible();
 
   await page.goto("/tool?tool=encoding");
-  await page.getByRole("button", { name: "調べるファイルを選ぶ" }).click();
+  await page.getByRole("button", { name: "ari-works の Folder から選ぶ" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: /取引先一覧\.csv/ }).click();
   await dialog.getByRole("button", { name: "1 件を使う" }).click();

@@ -1,5 +1,5 @@
-import { Download, FileSearch, FileText, FolderInput, Monitor } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { Download, FileSearch, FileText, FolderInput } from "lucide-react";
+import { useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 import { useApp } from "@/app/AppContext";
@@ -19,6 +19,7 @@ import {
   SAMPLE_BYTES,
   toUtf8WithBom,
 } from "@/pages/tool/encoding";
+import FileDropArea from "@/pages/tool/FileDropArea";
 import FolderFileDialog from "@/pages/tool/FolderFileDialog";
 import { useToolSave } from "@/pages/tool/useToolSave";
 
@@ -46,8 +47,6 @@ async function sample(file: File) {
 // UTF-8（BOM 付き）にして保存できる（Excel で開くと文字化けする CSV を直す）。画面の中だけで行い、どこにも送らない
 export default function EncodingTool() {
   const { showMessage } = useApp();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [dragOver, setDragOver] = useState(false);
   const [picking, setPicking] = useState(false);
   const { toFolder, toPc, dialogs, notice } = useToolSave();
   const [items, setItems] = useState<Item[]>([]);
@@ -134,58 +133,13 @@ export default function EncodingTool() {
         ファイルの文字コード（UTF-8・Shift_JIS など）と改行を調べます。この画面の中で調べ、外のサイトには送りません（Folder に保存したものだけ ari-works に入ります）
       </p>
 
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label="調べるファイルを選ぶ"
-        onClick={() => setPicking(true)}
-        onKeyDown={(event) => {
-          if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-            event.preventDefault();
-            setPicking(true);
-          }
-        }}
-        onDragOver={(event) => {
-          if (event.dataTransfer.types.includes("Files")) {
-            event.preventDefault();
-            setDragOver(true);
-          }
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragOver(false);
-          void add([...event.dataTransfer.files]);
-        }}
-        className={
-          "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-sm text-muted-foreground hover:bg-accent/40 " +
-          (dragOver ? "border-brand bg-brand/5 text-brand" : "border-border")
-        }
-      >
-        <FileSearch size={24} />
-        押して ari-works の Folder から選ぶか、ファイルをここに落とします（いくつでも）
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={(event) => {
-            event.stopPropagation();
-            inputRef.current?.click();
-          }}
-        >
-          <Monitor size={14} />
-          PC から選ぶ
-        </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          hidden
-          onChange={(event) => {
-            void add([...(event.target.files ?? [])]);
-            event.target.value = "";
-          }}
-        />
-      </div>
+      <FileDropArea
+        icon={FileSearch}
+        text="ファイルをここに落とすか、下のボタンで選びます（いくつでも）"
+        multiple
+        onFiles={(files) => void add(files)}
+        onPickFromFolder={() => setPicking(true)}
+      />
 
       {items.length > 0 && (
         <ul aria-label="調べたファイル" className="flex flex-col gap-1">

@@ -1,5 +1,5 @@
-import { Check, ClipboardPaste, Copy, Monitor, NotebookPen, ScanText } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, ClipboardPaste, Copy, NotebookPen, ScanText } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { createNote, updateNote } from "@/api/note";
@@ -13,6 +13,7 @@ import Textarea from "@/components/common/Textarea";
 import { formatSize } from "@/lib/fileType";
 import { errorMessage } from "@/lib/format";
 import { fillTemplate } from "@/pages/content/contentTemplates";
+import FileDropArea from "@/pages/tool/FileDropArea";
 import FolderFileDialog from "@/pages/tool/FolderFileDialog";
 
 // 読み取れるファイル（サーバーの search/ocr.rs の IMAGE_EXTENSIONS と PDF）
@@ -28,8 +29,6 @@ const TITLE_MAX = 25;
 export default function ScanTool() {
   const { showMessage } = useApp();
   const navigate = useNavigate();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [dragOver, setDragOver] = useState(false);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState("");
@@ -122,68 +121,18 @@ export default function ScanTool() {
         PC）で、外のサイトには送りません。読み取ったものはどこにも残しません
       </p>
 
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label="読み取るファイルを選ぶ"
-        onClick={() => setPicking(true)}
-        onKeyDown={(event) => {
-          if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-            event.preventDefault();
-            setPicking(true);
-          }
-        }}
-        onDragOver={(event) => {
-          if (event.dataTransfer.types.includes("Files")) {
-            event.preventDefault();
-            setDragOver(true);
-          }
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragOver(false);
-          const file = event.dataTransfer.files[0];
-          if (file) {
-            void read(file, file.name);
-          }
-        }}
-        className={
-          "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center text-sm text-muted-foreground hover:bg-accent/40 " +
-          (dragOver ? "border-brand bg-brand/5 text-brand" : "border-border")
-        }
+      <FileDropArea
+        icon={ScanText}
+        text={`画像か PDF をここに落とすか、下のボタンで選びます（${formatSize(MAX_BYTES)} まで）`}
+        accept={ACCEPT}
+        onFiles={([file]) => void read(file, file.name)}
+        onPickFromFolder={() => setPicking(true)}
       >
-        <ScanText size={24} />
-        押して ari-works の Folder から選ぶか、画像か PDF をここに落とします（{formatSize(MAX_BYTES)} まで）
         <span className="flex items-center gap-1 text-xs">
           <ClipboardPaste size={13} />
           画面の写しは、この画面で Ctrl+V を押すと読み取ります
         </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={(event) => {
-            event.stopPropagation();
-            inputRef.current?.click();
-          }}
-        >
-          <Monitor size={14} />
-          PC から選ぶ
-        </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPT}
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) {
-              void read(file, file.name);
-            }
-            event.target.value = "";
-          }}
-        />
-      </div>
+      </FileDropArea>
 
       {busy && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
