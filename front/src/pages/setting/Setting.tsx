@@ -23,7 +23,7 @@ import { CreditSetting } from "@/pages/setting/CreditSetting";
 import HostSetting from "@/pages/setting/HostSetting";
 import LockSetting from "@/pages/setting/LockSetting";
 import PlacesSetting from "@/pages/setting/PlacesSetting";
-import { AppearanceSetting, BehaviorSetting, ToolsSetting } from "@/pages/setting/PreferenceSetting";
+import { AppearanceSetting, BehaviorSetting, QuickOpenSetting, ToolsSetting } from "@/pages/setting/PreferenceSetting";
 import SearchDictionary from "@/pages/setting/SearchDictionary";
 import SearchExclusions from "@/pages/setting/SearchExclusions";
 import ServerSetting from "@/pages/setting/ServerSetting";
@@ -68,6 +68,7 @@ export default function Setting() {
           {section === "appearance" && <AppearanceSetting />}
           {section === "behavior" && <BehaviorSetting />}
           {section === "tools" && <ToolsSetting />}
+          {section === "quickOpen" && <QuickOpenSetting />}
           {section === "shortcuts" && <ShortcutSetting />}
           {section === "vim" && <VimSetting />}
           {section === "docs" && <DocsRootSetting />}

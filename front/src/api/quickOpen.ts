@@ -13,7 +13,7 @@ export interface QuickOpenItem {
   score: number;
 }
 
-// 探して開く（FN0003）。本人の Note・Wiki・ノードを名前であいまい検索する
-export function quickOpen(keyword: string, showHidden: boolean) {
-  return post<{ items: QuickOpenItem[] }>("/api/home/quick-open", { keyword, showHidden });
+// 探して開く（FN0003）。本人の Note・Wiki・ノードを名前であいまい検索する。exclude は探さないもの（FN0003-BR12）
+export function quickOpen(keyword: string, showHidden: boolean, exclude: ("note" | "wiki" | "node")[] = []) {
+  return post<{ items: QuickOpenItem[] }>("/api/home/quick-open", { keyword, showHidden, exclude });
 }

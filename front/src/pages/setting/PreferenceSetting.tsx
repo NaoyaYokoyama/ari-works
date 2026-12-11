@@ -12,6 +12,8 @@ import {
   FONT_SIZES,
   getEditorMode,
   type Preferences,
+  QUICK_OPEN_TARGETS,
+  type QuickOpenTarget,
   REDUCE_MOTIONS,
   setEditorMode,
   setPreference,
@@ -399,6 +401,66 @@ export function ToolsSetting() {
       </SettingCard>
       <div className="flex justify-end">
         <ResetButton visible={hidden.length > 0} onClick={() => resetKeys(["hiddenTools"])} />
+      </div>
+    </SettingPanel>
+  );
+}
+
+// 探して開く（Ctrl+P）で探すもの（FN0003-BR12・BR13）
+export function QuickOpenSetting() {
+  const preferences = usePreferences();
+  const hidden = preferences.quickOpenHidden;
+  const setShown = (target: QuickOpenTarget, shown: boolean) =>
+    setPreference(
+      "quickOpenHidden",
+      shown ? hidden.filter((item) => item !== target) : [...hidden.filter((item) => item !== target), target],
+    );
+  const contentUsable = ["note", "wiki", "file"].some((target) => !hidden.includes(target as QuickOpenTarget));
+  return (
+    <SettingPanel title="探して開く" description={PC_ONLY} plain>
+      <SettingCard title="探すもの">
+        <p className="text-sm text-muted-foreground">
+          探して開く（{shortcutLabel(SHORTCUT.QUICK_OPEN)}）で名前を探すものを選びます。外したものは候補にも、打つ前の最近開いたもの・操作にも出ません
+        </p>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1">
+          {QUICK_OPEN_TARGETS.map((target) => (
+            <label
+              key={target.value}
+              className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+            >
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={!hidden.includes(target.value)}
+                onChange={(event) => setShown(target.value, event.target.checked)}
+              />
+              <span>
+                {target.label}
+                <span className="block text-xs text-muted-foreground">{target.description}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </SettingCard>
+      <SettingCard title="中身">
+        <SettingRow
+          label="中身でも探す"
+          description="名前に合うものの下に、ファイルの中身・Note と Wiki の本文に合うものも出します（ホームの検索と同じ探し方）。上で選んだ Note・Wiki・ファイルだけを探します。ファイルが多いと出るまで少し時間がかかります"
+          htmlFor="quick-open-content"
+        >
+          <Toggle
+            id="quick-open-content"
+            label="中身でも探す"
+            checked={preferences.quickOpenContent && contentUsable}
+            onChange={(value) => setPreference("quickOpenContent", value)}
+          />
+        </SettingRow>
+      </SettingCard>
+      <div className="flex justify-end">
+        <ResetButton
+          visible={hidden.length > 0 || preferences.quickOpenContent}
+          onClick={() => resetKeys(["quickOpenHidden", "quickOpenContent"])}
+        />
       </div>
     </SettingPanel>
   );

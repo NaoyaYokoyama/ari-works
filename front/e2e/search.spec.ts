@@ -35,3 +35,48 @@ test("探す場所を Wiki にすると Wiki だけが出る", async ({ page }) 
   await page.reload();
   await expect(page.getByRole("group", { name: "探す場所" }).getByRole("button", { name: "Wiki" })).toHaveAttribute("aria-pressed", "true");
 });
+
+// 探して開くの範囲（FN0003-BR12・BR13）: 設定で外したものは出さない。中身でも探すをオンにすると本文に合う Note も出る
+test("探して開くで探すものを設定で変える", async ({ page }) => {
+  await page.goto("/note");
+  await page.getByRole("button", { name: "新しいNote", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "タイトル" }).fill("夏の研修メモ");
+  await dialog.getByRole("button", { name: "作成" }).click();
+  await expect(page.getByText("Noteを作成しました")).toBeVisible();
+  const body = page.getByRole("textbox", { name: "本文" });
+  await body.click();
+  await body.fill("集合場所は北口の噴水前");
+  await page.getByRole("button", { name: /^保存/ }).click();
+  await expect(page.getByRole("main")).toContainText("保存済");
+  await create(page, "Wiki", "夏の研修しおり");
+
+  const quickOpen = page.getByRole("dialog", { name: "探して開く" });
+  const open = async (text: string) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /^探して開く/ }).click();
+    await quickOpen.getByRole("combobox", { name: "探す言葉" }).fill(text);
+  };
+  await open("夏の研修");
+  await expect(quickOpen.getByRole("option", { name: /夏の研修メモ/ })).toBeVisible();
+  await expect(quickOpen.getByRole("option", { name: /夏の研修しおり/ })).toBeVisible();
+
+  // Note を外すと Note は出ない
+  await page.goto("/setting?section=quickOpen");
+  await page.getByRole("checkbox", { name: /^Note/ }).uncheck();
+  await open("夏の研修");
+  await expect(quickOpen.getByRole("option", { name: /夏の研修しおり/ })).toBeVisible();
+  await expect(quickOpen.getByRole("option", { name: /夏の研修メモ/ })).toHaveCount(0);
+
+  // 中身でも探す: 本文の言葉で Note が出る（初めはオフ）
+  await page.goto("/setting?section=quickOpen");
+  await page.getByRole("checkbox", { name: /^Note/ }).check();
+  await open("噴水");
+  await expect(quickOpen.getByRole("option", { name: /タスクに追加: 噴水/ })).toBeVisible();
+  await expect(quickOpen.getByRole("option", { name: /夏の研修メモ/ })).toHaveCount(0);
+  await page.goto("/setting?section=quickOpen");
+  await page.getByRole("switch", { name: "中身でも探す" }).click();
+  await open("噴水");
+  await expect(quickOpen.getByText("中身に合うもの")).toBeVisible();
+  await expect(quickOpen.getByRole("option", { name: /夏の研修メモ/ })).toBeVisible();
+});

@@ -25,4 +25,7 @@ pub struct QuickOpenRequest {
     // 隠しファイル（「.」で始まる名前）も出す（この PC の設定。FN0701）
     #[serde(default)]
     pub show_hidden: bool,
+    // 探さないもの（note・wiki・node。この PC の設定。FN0003-BR12）
+    #[serde(default)]
+    pub exclude: Vec<String>,
 }

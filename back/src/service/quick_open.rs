@@ -26,7 +26,7 @@ struct Candidate {
     score: i64,
 }
 
-// 探して開く（FN0003）。本人の Note・全員の Wiki・ノードの名前をあいまい検索し、点数の高い順に返す。
+// 探して開く（FN0003）。本人の Note・全員の Wiki・ノードの名前をあいまい検索し、点数の高い順に返す（exclude の種類は探さない）。
 // ノードは同期バッチで登録したものを使い、実体があるものだけを返す（ホームの検索と同じ）
 pub fn search(
     conn: &Connection,
@@ -34,23 +34,31 @@ pub fn search(
     keyword: &str,
     folder_root: &str,
     show_hidden: bool,
+    exclude: &[String],
 ) -> rusqlite::Result<QuickOpenResponse> {
+    let wants = |kind: &str| !exclude.iter().any(|item| item == kind);
     let keyword: String = keyword.chars().take(KEYWORD_MAX).collect();
     let Some(query) = Query::parse(&keyword) else {
         return Ok(QuickOpenResponse { items: Vec::new() });
     };
     let mut candidates = Vec::new();
-    let notes = note_repo::find_by_user_id(conn, user_id)?
-        .into_iter()
-        .map(|note| (note.note_id, note.title));
-    let note_places = places(conn, "note", Some(user_id))?;
-    push_contents(&mut candidates, &query, "note", &note_places, notes);
-    let wikis = wiki_repo::find_all(conn)?
-        .into_iter()
-        .map(|wiki| (wiki.wiki_id, wiki.title));
-    let wiki_places = places(conn, "wiki", None)?;
-    push_contents(&mut candidates, &query, "wiki", &wiki_places, wikis);
-    push_nodes(&mut candidates, conn, &query, user_id, show_hidden)?;
+    if wants("note") {
+        let notes = note_repo::find_by_user_id(conn, user_id)?
+            .into_iter()
+            .map(|note| (note.note_id, note.title));
+        let note_places = places(conn, "note", Some(user_id))?;
+        push_contents(&mut candidates, &query, "note", &note_places, notes);
+    }
+    if wants("wiki") {
+        let wikis = wiki_repo::find_all(conn)?
+            .into_iter()
+            .map(|wiki| (wiki.wiki_id, wiki.title));
+        let wiki_places = places(conn, "wiki", None)?;
+        push_contents(&mut candidates, &query, "wiki", &wiki_places, wikis);
+    }
+    if wants("node") {
+        push_nodes(&mut candidates, conn, &query, user_id, show_hidden)?;
+    }
 
     // 点数の高い順。同じなら名前・場所の短い順（打った文字に近いもの）
     candidates.sort_by(|a, b| {
@@ -231,7 +239,7 @@ mod tests {
         folder_repo::place_item(&conn, "wiki", "wk_1", "cf_2").unwrap();
         let folder_root = root.to_str().unwrap();
 
-        let found = search(&conn, "taro", "定例", folder_root, false).unwrap();
+        let found = search(&conn, "taro", "定例", folder_root, false, &[]).unwrap();
         let mut list = names(&found);
         list.sort();
         // ほかの人の Note・隠しフォルダの中・消えたファイルは出ない。Wiki はフォルダの場所を付ける
@@ -244,15 +252,20 @@ mod tests {
             ]
         );
 
-        let found = search(&conn, "taro", "定例", folder_root, true).unwrap();
+        let found = search(&conn, "taro", "定例", folder_root, true, &[]).unwrap();
         assert!(names(&found).contains(&("file", "定例", "議事録/.git")));
 
         // フォルダの名前でも探せ、フォルダは folder になる
-        let found = search(&conn, "taro", "議事録", folder_root, false).unwrap();
+        let found = search(&conn, "taro", "議事録", folder_root, false, &[]).unwrap();
         assert_eq!(names(&found)[0], ("folder", "議事録", ""));
 
+        // 探さないもの（FN0003-BR12）は出さない
+        let exclude = ["note".to_string(), "node".to_string()];
+        let found = search(&conn, "taro", "定例", folder_root, false, &exclude).unwrap();
+        assert_eq!(names(&found), vec![("wiki", "定例の進め方", "手順書/会議")]);
+
         assert!(
-            search(&conn, "taro", "  ", folder_root, false)
+            search(&conn, "taro", "  ", folder_root, false, &[])
                 .unwrap()
                 .items
                 .is_empty()

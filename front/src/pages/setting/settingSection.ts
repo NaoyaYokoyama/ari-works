@@ -10,6 +10,7 @@ import {
   Keyboard,
   KeyRound,
   Laptop,
+  ListFilter,
   Lock,
   type LucideIcon,
   MonitorCheck,
@@ -103,6 +104,13 @@ const settingSections = [
     icon: SquareTerminal,
     group: "表示と操作",
     keywords: "vim vimium vi hjkl キー 割り当て カスタマイズ スクロール ヒント エディタ vimrc ノーマル 挿入",
+  },
+  {
+    id: "quickOpen",
+    label: "探して開く",
+    icon: ListFilter,
+    group: "検索",
+    keywords: "探して開く Ctrl+P クイックオープン 範囲 対象 候補 名前 中身 本文 画面 操作 設定 タスク ファイル フォルダ Note Wiki",
   },
   {
     id: "dictionary",

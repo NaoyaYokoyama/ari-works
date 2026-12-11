@@ -23,11 +23,12 @@ import {
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
+import { search as searchContent } from "@/api/home";
 import { quickOpen, type QuickOpenItem } from "@/api/quickOpen";
 import { createTask, getTasks, notifyTasksChanged } from "@/api/task";
 import { useApp } from "@/app/AppContext";
 import { useDesktop } from "@/app/DesktopContext";
-import { usePreferences } from "@/app/preferences";
+import { FILE_SEARCH_TYPES, type QuickOpenTarget, type SearchType, usePreferences } from "@/app/preferences";
 import { type ThemePreference, useTheme } from "@/app/theme";
 import { useOpenAriLink } from "@/app/useAriLink";
 import { useGuardedNavigate } from "@/app/useGuardedNavigate";
@@ -42,6 +43,7 @@ import { type FuzzyMatch, fuzzyMatch, parseQuery, type Query } from "@/quickOpen
 import { readRecent, type RecentEntry, recentKey, rememberOpened } from "@/quickOpen/recent";
 import { type NavigationPage, shortcutLabel } from "@/shortcut/shortcut";
 import { useNavigation } from "@/shortcut/useNavigation";
+import type { SearchItem } from "@/types/searchItem";
 import { setVimSettings, useVimSettings } from "@/vim/vimSettings";
 
 type Kind = RecentEntry["kind"] | "page" | "command" | "setting" | "task";
@@ -75,7 +77,7 @@ type Entry = {
   run?: () => void;
 };
 
-type Row = Entry & { match: FuzzyMatch | null };
+type Row = Entry & { match: FuzzyMatch | null; header?: string };
 
 // 一度に出す数
 const LIMIT = 50;
@@ -83,6 +85,14 @@ const LIMIT = 50;
 const RECENT_LIMIT = 8;
 // サーバーに問い合わせるまで待つ時間（打っている間に何度も問い合わせないように）
 const DEBOUNCE = 120;
+// 中身でも探すとき（FN0003-BR13）に問い合わせるまで待つ時間と、出す数（中身の検索は名前より重いため）
+const CONTENT_DEBOUNCE = 400;
+const CONTENT_LIMIT = 20;
+
+// 設定の探すもの（FN0003-BR12）で、候補の種類を出すか
+function targetOf(kind: Kind): QuickOpenTarget {
+  return kind === "folder" ? "file" : kind;
+}
 
 const NO_MATCH: FuzzyMatch = { score: 0, name: new Set(), location: new Set() };
 
@@ -103,6 +113,21 @@ function contentEntry(content: RecentEntry, recent?: number): Entry {
     iconClassName: className,
     recent,
     content,
+  };
+}
+
+// 中身の検索（ホームの検索）の結果を、開くものの形にする
+function fromContentSearch(item: SearchItem): RecentEntry {
+  if (item.viewType === "note" || item.viewType === "wiki") {
+    return { kind: item.viewType, id: item.viewType === "note" ? item.noteId : item.wikiId, name: item.name, location: "", path: "" };
+  }
+  const slash = item.name.lastIndexOf("/");
+  return {
+    kind: item.nodeType === "folder" ? "folder" : "file",
+    id: "",
+    name: item.name.slice(slash + 1),
+    location: slash < 0 ? "" : item.name.slice(0, slash),
+    path: item.name,
   };
 }
 
@@ -198,7 +223,13 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
   const { user, showMessage } = useApp();
   const desktop = useDesktop();
   const navigate = useGuardedNavigate();
-  const { showHidden } = usePreferences();
+  const { showHidden, quickOpenHidden, quickOpenContent } = usePreferences();
+  // 設定で外したもの（FN0003-BR12）。文字列にして、変わったときだけ探し直す
+  const hiddenKey = quickOpenHidden.join(",");
+  const shows = useMemo(() => {
+    const hidden = new Set(hiddenKey.split(","));
+    return (kind: Kind) => !hidden.has(targetOf(kind));
+  }, [hiddenKey]);
   const { preference, setPreference } = useTheme();
   const vim = useVimSettings();
   const [query, setQuery] = useState(initialQuery);
@@ -206,6 +237,10 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
   const [remote, setRemote] = useState<QuickOpenItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  // 中身に合うもの（FN0003-BR13）
+  const [contentHits, setContentHits] = useState<RecentEntry[]>([]);
+  const [contentLoading, setContentLoading] = useState(false);
+  const contentRequest = useRef(0);
   const [recent] = useState(() => readRecent(user?.userId ?? ""));
   // 自分の未完了のタスク（FN0602-BR09）。数は多くないので開いたときにまとめて読み、この画面で探す
   const [tasks, setTasks] = useState<Entry[]>([]);
@@ -228,7 +263,11 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
     };
   }, []);
 
+  const showsTask = shows("task");
   useEffect(() => {
+    if (!showsTask) {
+      return;
+    }
     getTasks()
       .then((items) =>
         setTasks(
@@ -251,26 +290,38 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
         ),
       )
       .catch(console.error);
-  }, [navigate]);
+  }, [navigate, showsTask]);
 
   // ari-works の中のリンク（ari://…。FN0004）を貼ったときは、そのリンクだけを出す（サーバーには探しに行かない）
   const ariLink = useMemo(() => parseAriLink(query), [query]);
   const openAriLink = useOpenAriLink();
 
   // サーバーの Note・Wiki・ノードは、打ち終わるのを少し待ってから探す。前の答えは新しい答えが来るまで並べ直して使う
+  const showsNote = shows("note");
+  const showsWiki = shows("wiki");
+  const showsFile = shows("file");
   useEffect(() => {
     const keyword = query.trim();
-    if (!keyword || parseAriLink(keyword)) {
+    if (!keyword || parseAriLink(keyword) || !(showsNote || showsWiki || showsFile)) {
       setRemote([]);
       setLoading(false);
       setFailed(false);
       return;
     }
     setLoading(true);
+    const exclude = (
+      [
+        [showsNote, "note"],
+        [showsWiki, "wiki"],
+        [showsFile, "node"],
+      ] as const
+    )
+      .filter(([shown]) => !shown)
+      .map(([, kind]) => kind);
     const timer = window.setTimeout(async () => {
       const id = ++request.current;
       try {
-        const response = await quickOpen(keyword, showHidden);
+        const response = await quickOpen(keyword, showHidden, exclude);
         if (id === request.current) {
           setRemote(response.items);
           setFailed(false);
@@ -287,7 +338,48 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
       }
     }, DEBOUNCE);
     return () => window.clearTimeout(timer);
-  }, [query, showHidden]);
+  }, [query, showHidden, showsNote, showsWiki, showsFile]);
+
+  // 中身でも探す（FN0003-BR13）。ホームの検索と同じ探し方で、探すと決めた Note・Wiki・ファイルだけ
+  useEffect(() => {
+    const keyword = query.trim();
+    const types: SearchType[] = [
+      ...(showsNote ? (["note"] as const) : []),
+      ...(showsWiki ? (["wiki"] as const) : []),
+      ...(showsFile ? FILE_SEARCH_TYPES.map((type) => type.value) : []),
+    ];
+    if (!quickOpenContent || !keyword || parseAriLink(keyword) || types.length === 0) {
+      setContentHits([]);
+      setContentLoading(false);
+      return;
+    }
+    setContentLoading(true);
+    const timer = window.setTimeout(async () => {
+      const id = ++contentRequest.current;
+      try {
+        const response = await searchContent(keyword, types.length === FILE_SEARCH_TYPES.length + 2 ? [] : types);
+        if (id === contentRequest.current) {
+          setContentHits(
+            response.searchItems
+              // ファイルは中身に合ったものだけ（名前に合うものは上の候補に出る）
+              .filter((item) => item.viewType !== "node" || item.matchType === "content")
+              .filter((item) => showHidden || !item.name.split("/").some((part) => part.startsWith(".")))
+              .map(fromContentSearch),
+          );
+        }
+      } catch (error) {
+        console.error(error);
+        if (id === contentRequest.current) {
+          setContentHits([]);
+        }
+      } finally {
+        if (id === contentRequest.current) {
+          setContentLoading(false);
+        }
+      }
+    }, CONTENT_DEBOUNCE);
+    return () => window.clearTimeout(timer);
+  }, [query, quickOpenContent, showHidden, showsNote, showsWiki, showsFile]);
 
   // 選んだものを開く。alt（Shift+Enter）はファイル・フォルダを開かずに Folder で場所を示す
   const openContent = (content: RecentEntry, alt: boolean) => {
@@ -418,7 +510,12 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
     [desktop, navigate, user],
   );
 
-  const recentEntries = useMemo(() => recent.map((entry, index) => contentEntry(entry, index)), [recent]);
+  const recentEntries = useMemo(
+    () => recent.map((entry, index) => contentEntry(entry, index)).filter((entry) => shows(entry.kind)),
+    [recent, shows],
+  );
+  const shownCommands = useMemo(() => commands.filter((entry) => shows(entry.kind)), [commands, shows]);
+  const shownSettings = useMemo(() => (shows("setting") ? settings : []), [settings, shows]);
 
   const parsed = useMemo(() => parseQuery(query), [query]);
   const rows = useMemo<Row[]>(() => {
@@ -437,7 +534,7 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
       ];
     }
     if (!parsed) {
-      return [...recentEntries.slice(0, RECENT_LIMIT), ...commands].map((entry) => ({ ...entry, match: null }));
+      return [...recentEntries.slice(0, RECENT_LIMIT), ...shownCommands].map((entry) => ({ ...entry, match: null }));
     }
     // サーバーの答えを新しい名前として使い、最近開いた順も残す
     const byKey = new Map(recentEntries.map((entry) => [entry.key, entry]));
@@ -466,9 +563,18 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
       },
       match: null,
     };
-    const ranked = rank(parsed, [...byKey.values(), ...tasks, ...commands, ...settings]);
-    return title.length <= 100 ? [...ranked, addTask] : ranked;
-  }, [ariLink, openAriLink, parsed, query, recentEntries, remote, tasks, commands, settings, showMessage]);
+    const ranked = rank(parsed, [...byKey.values(), ...(showsTask ? tasks : []), ...shownCommands, ...shownSettings]);
+    // 中身に合うもの（FN0003-BR13）は、名前に合うものの下にまとめる
+    const named = new Set(ranked.map((row) => row.key));
+    const contentRows = contentHits
+      .map((content) => contentEntry(content))
+      .filter((entry) => !named.has(entry.key))
+      .slice(0, CONTENT_LIMIT)
+      .map<Row>((entry, index) => ({ ...entry, match: null, header: index === 0 ? "中身に合うもの" : undefined }));
+    const all = [...ranked, ...contentRows];
+    // タスクを出さない設定のときは、タスクに追加も出さない
+    return title.length <= 100 && showsTask ? [...all, addTask] : all;
+  }, [ariLink, openAriLink, parsed, query, recentEntries, remote, tasks, shownCommands, shownSettings, showMessage, contentHits, showsTask]);
 
   const current = Math.min(active, Math.max(rows.length - 1, 0));
 
@@ -554,18 +660,19 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
             autoComplete="off"
             className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
-          {loading && <LoaderCircle size={16} className="shrink-0 animate-spin text-muted-foreground" />}
+          {(loading || contentLoading) && <LoaderCircle size={16} className="shrink-0 animate-spin text-muted-foreground" />}
         </div>
 
         <ul ref={listRef} id="quick-open-list" role="listbox" aria-label="候補" className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {rows.map((row, index) => {
             const Icon = row.icon;
             const header =
-              !parsed && index === 0 && recentCount > 0
+              row.header ??
+              (!parsed && index === 0 && recentCount > 0
                 ? "最近開いたもの"
                 : !parsed && index === recentCount
                   ? "画面・操作"
-                  : null;
+                  : null);
             return (
               <li key={row.key} role="presentation">
                 {header && (
@@ -601,7 +708,7 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
               </li>
             );
           })}
-          {parsed && rows.length === 0 && !loading && (
+          {parsed && rows.length === 0 && !loading && !contentLoading && (
             <li className="px-3 py-6 text-center text-sm text-muted-foreground">
               {failed ? "探せませんでした。もう一度打ってください" : `「${query.trim()}」に合うものはありません`}
             </li>

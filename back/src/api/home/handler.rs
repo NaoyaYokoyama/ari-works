@@ -90,6 +90,7 @@ pub async fn quick_open(
             &request.keyword,
             &folder_root,
             request.show_hidden,
+            &request.exclude,
         )
     })
     .await

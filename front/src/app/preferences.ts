@@ -109,7 +109,24 @@ export type Preferences = {
   contentSidebarWidth: ContentSidebarWidth;
   // Tool の一覧に出さない道具の id（FN1001-BR08。pages/tool/toolList.ts の TOOLS）
   hiddenTools: string[];
+  // 探して開く（Ctrl+P）で探さないもの（FN0003-BR12。QUICK_OPEN_TARGETS）
+  quickOpenHidden: QuickOpenTarget[];
+  // 探して開くで、ファイルの中身・Note と Wiki の本文でも探す（ホームの検索と同じ。FN0003-BR13）
+  quickOpenContent: boolean;
 };
+
+// 探して開くで探すもの（FN0003-BR12）
+export type QuickOpenTarget = "note" | "wiki" | "file" | "task" | "page" | "command" | "setting";
+
+export const QUICK_OPEN_TARGETS: { value: QuickOpenTarget; label: string; description: string }[] = [
+  { value: "note", label: "Note", description: "自分の Note のタイトル" },
+  { value: "wiki", label: "Wiki", description: "全員の Wiki のタイトル" },
+  { value: "file", label: "ファイル・フォルダ", description: "Folder のファイル・フォルダの名前" },
+  { value: "task", label: "タスク", description: "終わっていない自分のタスク" },
+  { value: "page", label: "画面", description: "Home・Folder・Note などの画面" },
+  { value: "command", label: "操作", description: "新しい Note を作る・配色を変えるなど" },
+  { value: "setting", label: "設定", description: "設定画面のメニュー" },
+];
 
 export type ContentSidebarWidth = "narrow" | "normal" | "wide" | "wider";
 
@@ -144,6 +161,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   editorStyle: "visual",
   contentSidebarWidth: "normal",
   hiddenTools: [],
+  quickOpenHidden: [],
+  quickOpenContent: false,
 };
 
 function sanitizePomodoro(value: unknown): PomodoroSettings {
@@ -319,6 +338,10 @@ function sanitize(value: unknown): Preferences {
     hiddenTools: Array.isArray(input.hiddenTools)
       ? [...new Set(input.hiddenTools.filter((id): id is string => typeof id === "string"))].slice(0, 100)
       : [],
+    quickOpenHidden: Array.isArray(input.quickOpenHidden)
+      ? QUICK_OPEN_TARGETS.map((target) => target.value).filter((value) => (input.quickOpenHidden as unknown[]).includes(value))
+      : [],
+    quickOpenContent: pick("quickOpenContent", [true, false]),
   };
 }
 
