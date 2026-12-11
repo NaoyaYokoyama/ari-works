@@ -28,7 +28,7 @@ import { quickOpen, type QuickOpenItem } from "@/api/quickOpen";
 import { createTask, getTasks, notifyTasksChanged } from "@/api/task";
 import { useApp } from "@/app/AppContext";
 import { useDesktop } from "@/app/DesktopContext";
-import { FILE_SEARCH_TYPES, type QuickOpenTarget, type SearchType, usePreferences } from "@/app/preferences";
+import { FILE_SEARCH_TYPES, type QuickOpenTarget, type SearchType, setPreference as setAppPreference, usePreferences } from "@/app/preferences";
 import { type ThemePreference, useTheme } from "@/app/theme";
 import { useOpenAriLink } from "@/app/useAriLink";
 import { useGuardedNavigate } from "@/app/useGuardedNavigate";
@@ -300,6 +300,8 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
   const showsNote = shows("note");
   const showsWiki = shows("wiki");
   const showsFile = shows("file");
+  // 中身でも探しているか（探す Note・Wiki・ファイルが 1 つも無ければ探さない）
+  const contentSearch = quickOpenContent && (showsNote || showsWiki || showsFile);
   useEffect(() => {
     const keyword = query.trim();
     if (!keyword || parseAriLink(keyword) || !(showsNote || showsWiki || showsFile)) {
@@ -655,7 +657,7 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
             aria-controls="quick-open-list"
             aria-activedescendant={activeRow ? `quick-open-${current}` : undefined}
             aria-label="探す言葉"
-            placeholder="Note・Wiki・ファイル・画面・操作を名前で探す"
+            placeholder={contentSearch ? "名前と中身で探す" : "名前で探す"}
             spellCheck={false}
             autoComplete="off"
             className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
@@ -735,6 +737,22 @@ export default function QuickOpen({ initialQuery, onClose, onHelp }: Props) {
             <Kbd>Esc</Kbd>
             閉じる
           </span>
+          {/* 中身でも探すか（FN0003-BR13）。押すと切り替える（設定の「探して開く」と同じ値） */}
+          {(showsNote || showsWiki || showsFile) && (
+            <button
+              type="button"
+              aria-pressed={quickOpenContent}
+              title="ファイルの中身・Note と Wiki の本文でも探すかを切り替えます（設定の「探して開く」と同じ）"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setAppPreference("quickOpenContent", !quickOpenContent)}
+              className={twMerge(
+                "ml-auto rounded-full border px-2 py-0.5 transition-colors hover:bg-accent",
+                quickOpenContent ? "border-brand text-brand" : "border-border",
+              )}
+            >
+              中身も探す: {quickOpenContent ? "オン" : "オフ"}
+            </button>
+          )}
         </div>
       </div>
     </div>

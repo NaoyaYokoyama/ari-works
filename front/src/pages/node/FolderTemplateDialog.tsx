@@ -12,9 +12,9 @@ import { errorMessage } from "@/lib/format";
 import type { Node } from "@/types/node";
 import { NodeType } from "@/types/nodeType";
 
-// フォルダのテンプレート（FN0301-BR43）。一番上の「ひな形」フォルダの中のフォルダを、中のフォルダ・ファイルごと今のフォルダへ写す。
-// フォルダの名前は、前の版から使っている人のフォルダをそのまま使えるよう「ひな形」のまま
-const FOLDER_TEMPLATE_ROOT = "ひな形";
+// フォルダのテンプレート（FN0301-BR43）。一番上の「テンプレート」フォルダの中のフォルダを、中のフォルダ・ファイルごと今のフォルダへ写す。
+// 前の版の「ひな形」フォルダは、サーバーが起動したときに一度だけ名前を変える（service/folder_template.rs）
+const FOLDER_TEMPLATE_ROOT = "テンプレート";
 
 type Props = {
   open: boolean;

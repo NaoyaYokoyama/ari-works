@@ -32,6 +32,8 @@ pub async fn start(config: AppConfig, port: u16) -> Result<(), String> {
             .map_err(|e| format!("ユーザーの作成に失敗しました: {e}"))?;
     }
     println!("Database connected: {}", config.database_path);
+    // 前の版の Folder の「ひな形」フォルダを「テンプレート」にする（FN0301-BR43。一度だけ）
+    crate::service::folder_template::rename_legacy_root(&conn, &config.folder_root);
     // 文字認識のモデルの場所（FN0202-BR15）。使えるかは起動時に 1 回だけ調べる
     crate::search::ocr::configure(&config.ocr_models_dir);
     crate::search::ocr::status();

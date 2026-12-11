@@ -12,6 +12,7 @@ pub mod content_template;
 pub mod docs;
 pub mod editing;
 pub mod favorite;
+pub mod folder_template;
 pub mod home;
 pub mod host;
 pub mod image_compress;

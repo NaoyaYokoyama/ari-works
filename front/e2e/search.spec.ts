@@ -60,6 +60,8 @@ test("探して開くで探すものを設定で変える", async ({ page }) => 
   await open("夏の研修");
   await expect(quickOpen.getByRole("option", { name: /夏の研修メモ/ })).toBeVisible();
   await expect(quickOpen.getByRole("option", { name: /夏の研修しおり/ })).toBeVisible();
+  // 中身でも探すかは下の段に出る（初めはオフ）
+  await expect(quickOpen.getByRole("button", { name: "中身も探す: オフ" })).toBeVisible();
 
   // Note を外すと Note は出ない
   await page.goto("/setting?section=quickOpen");
@@ -79,4 +81,8 @@ test("探して開くで探すものを設定で変える", async ({ page }) => 
   await open("噴水");
   await expect(quickOpen.getByText("中身に合うもの")).toBeVisible();
   await expect(quickOpen.getByRole("option", { name: /夏の研修メモ/ })).toBeVisible();
+  await expect(quickOpen.getByRole("button", { name: "中身も探す: オン" })).toBeVisible();
+  // 下の段のボタンでも切り替えられる
+  await quickOpen.getByRole("button", { name: "中身も探す: オン" }).click();
+  await expect(quickOpen.getByRole("option", { name: /夏の研修メモ/ })).toHaveCount(0);
 });

@@ -6,7 +6,7 @@ import { findTable, isBlankRow, type Parsed, sectionOf, subsectionsOf, table } f
 // DOM に頼らないので node でも試せる
 
 export type IssuePriority = "high" | "medium" | "low";
-export type IssueStatus = "open" | "doing" | "onHold" | "solved";
+export type IssueStatus = "open" | "doing" | "onHold" | "solved" | "withdrawn";
 
 export type Issue = {
   id: string;
@@ -34,6 +34,8 @@ export const ISSUE_STATUSES: { value: IssueStatus; label: string }[] = [
   { value: "doing", label: "対応中" },
   { value: "onHold", label: "保留" },
   { value: "solved", label: "解決" },
+  // 解決しないままやめた課題（2026-12-11 のユーザーの判断）
+  { value: "withdrawn", label: "取り下げ" },
 ];
 
 // まだ動いている（未対応・対応中）
@@ -65,7 +67,7 @@ export const formatNo = (no: number) => String(no).padStart(3, "0");
 
 export const nextNo = (issues: Issue[]) => Math.max(0, ...issues.map((issue) => issue.no)) + 1;
 
-const STATUS_ORDER: Record<IssueStatus, number> = { open: 0, doing: 0, onHold: 1, solved: 2 };
+const STATUS_ORDER: Record<IssueStatus, number> = { open: 0, doing: 0, onHold: 1, solved: 2, withdrawn: 2 };
 const PRIORITY_ORDER: Record<IssuePriority, number> = { high: 0, medium: 1, low: 2 };
 
 // 未解決を上に。動いているものは期限の近い順（期限の無いものは後）→ 優先度 → No
