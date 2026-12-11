@@ -167,7 +167,11 @@ export default function EncodingTool() {
         </ul>
       )}
 
-      {selected && (
+      {selected && selected.encoding === "binary" && (
+        <p className="text-sm text-muted-foreground">文字のファイルではないため、文字コードを判定できません。中身の表示と UTF-8 での保存はできません</p>
+      )}
+
+      {selected && selected.encoding !== "binary" && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-sm">
@@ -178,7 +182,6 @@ export default function EncodingTool() {
                 onChange={(event) => select(selected, event.target.value)}
                 className="h-9"
               >
-                {!decoder && <option value="">（選んでください）</option>}
                 {DECODERS.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.label}
@@ -200,7 +203,7 @@ export default function EncodingTool() {
           <p className="text-xs text-muted-foreground">
             Excel で開くと文字化けする CSV は、UTF-8（BOM 付き）で保存し直すと読めます。元のファイルは変えません
           </p>
-          {previewText ? (
+          {previewText && (
             <>
               <pre
                 aria-label="中身"
@@ -210,8 +213,6 @@ export default function EncodingTool() {
               </pre>
               {previewText.more && <p className="text-xs text-muted-foreground">先頭の一部だけを出しています</p>}
             </>
-          ) : (
-            !decoder && <p className="text-sm text-muted-foreground">文字のファイルではないようです。読む文字コードを選ぶと、その文字コードで読みます</p>
           )}
         </div>
       )}
